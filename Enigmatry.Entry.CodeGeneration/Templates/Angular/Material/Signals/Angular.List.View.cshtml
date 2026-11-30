@@ -5,14 +5,14 @@
 
 <entry-table
                 @Html.ListCssClass(Model)
-                [columns]="columns()"
+                [columns]="tableColumns()"
                 [data]="data()"
                 [showPaginator]="showPaginator()"
                 [showFirstLastButtons]="showFirstLastButtons()"
                 [pageSizeOptions]="pageSizeOptions()"
                 [hidePageSize]="hidePageSize()"
-                [sortActive]="defaultSort().sortBy ?? ''"
-                [sortDirection]="defaultSort().sortDirection ?? ''"
+                [sortActive]="defaultSort()?.sortBy ?? ''"
+                [sortDirection]="defaultSort()?.sortDirection ?? ''"
                 [multiSelectable]="multiSelectable()"
                 [rowSelectable]="rowSelectable()"
                 [showSelectAllCheckbox]="showSelectAllCheckbox()"
@@ -30,14 +30,13 @@
                 [rowFocusVisible]="rowFocusVisible()"
                 (pageChange)="pageChange.emit($event)"
                 (sortChange)="sortChange.emit($event)"
-                (rowSelectionChange)="selectionChange.emit($event)"
                 (contextMenuItemSelected)="contextMenuItemSelected.emit($event)"
                 (rowClick)="rowClick.emit($event)">
 </entry-table>
 
 @foreach (var column in Model.Columns.Where(column => column.HasCustomCellComponent))
 {
-<ng-template @Html.Raw($"#{Html.CustomCellTemplateRefId(column)}") let-row let-index="index" let-column="columnDefinition">
+<ng-template @Html.Raw($"#{Html.CustomCellTemplateRefId(column)}") let-row let-index="index" let-column="colDef">
     @Html.Raw($"<{column.CustomCellComponent} [rowData]=\"row\" [columnDefinition]=\"column\"></{column.CustomCellComponent}>")
 </ng-template>
 }

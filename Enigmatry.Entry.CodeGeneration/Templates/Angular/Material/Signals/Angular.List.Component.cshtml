@@ -5,49 +5,74 @@
 @using Enigmatry.Entry.CodeGeneration.Templates.HtmlHelperExtensions.TypeScript
 @model Enigmatry.Entry.CodeGeneration.Configuration.List.ListComponentModel;
 @inject CodeGeneratorOptions Options;
-import { input, output, ChangeDetectionStrategy, Component, TemplateRef } from '@@angular/core';
-import { EntryTableComponent, PagedData, SortDirection, CellTemplate, ContextMenuItem, 
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, TemplateRef, viewChild } from '@@angular/core';
+import { ENTRY_TABLE_CONFIGURATION, EntryTableComponent, PagedData, SortDirection, CellTemplate, ContextMenuItem,
     RowContextMenuFormatter, RowClassFormatter, RowSelectionFormatter, ColumnDefinition, PageEvent, SortEvent } from '@@enigmatry/entry-components/table';
-import { @(Model.ComponentInfo.ModelType) } from '@Options.ApiClientTsImportPath';
+@Html.CustomCellComponentImportStatements(Model)import { @(Model.ComponentInfo.ModelType) } from '@Options.ApiClientTsImportPath';
 
 @@Component({
   selector: '@Model.AngularComponentSelector(Options.GeneratedComponentPrefix)',
-  imports: [EntryTableComponent],
+  imports: [@Model.AngularImportsList()],
   templateUrl: './@(Model.AngularComponentFileName()).html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class @Model.AngularComponentName() {
-    protected readonly data = input.required@(Html.Raw($"<PagedData<{Model.ComponentInfo.ModelType}> | null>"))();
-    protected readonly loading = input@(Html.Raw("<boolean>"))(false);
-    protected readonly showPaginator = input@(Html.Raw("<boolean>"))(@Model.Pagination.ShowPaginator.ToString().ToLower());
-    protected readonly showFirstLastButtons = input@(Html.Raw("<boolean>"))(@Model.Pagination.ShowFirstLastPageButtons.ToString().ToLower());
-    protected readonly pageSizeOptions = input@(Html.Raw("<number[]>"))(@Html.JsArray(Model.Pagination.PageSizeOptions));
-    protected readonly hidePageSize = input@(Html.Raw("<boolean>"))(!@Model.Pagination.ShowPageSize.ToString().ToLower());
-    protected readonly defaultSort = input@(Html.Raw("<{ sortBy?: string | undefined, sortDirection?: SortDirection }>"))();
-    protected readonly rowSelectable = input@(Html.Raw("<boolean>"))(@Model.Row.IsSelectable.ToString().ToLower());
-    protected readonly multiSelectable = input@(Html.Raw("<boolean>"))(@((Model.Row.Selection == RowSelectionType.Multiple).ToString().ToLower()));
-    protected readonly showSelectAllCheckbox = input@(Html.Raw("<boolean>"))(@Model.Row.ShowSelectAllOption.ToString().ToLower());
-    protected readonly rowSelected = input@(Html.Raw($"<{Model.ComponentInfo.ModelType}[]>"))(@Model.Row.ShowSelectAllOption.ToString().ToLower());
-    protected readonly headerTemplate = input@(Html.Raw("<TemplateRef<unknown> | CellTemplate>"))();
-    protected readonly cellTemplate = input@(Html.Raw("<TemplateRef<unknown> | CellTemplate>"))();
-    protected readonly noResultText = input@(Html.Raw("<string>"))();
-    protected readonly noResultTemplate = input@(Html.Raw("<TemplateRef<unknown> | null>"))();
-    protected readonly showContextMenu = input@(Html.Raw("<boolean>"))(@Model.Row.ShowContextMenu.ToString().ToLower());
-    protected readonly contextMenuItems = input@(Html.Raw("<ContextMenuItem[]>"))(@Html.CreateContextMenuItems(Model.Row.ContextMenuItems, Options.EnableI18N));
-    protected readonly rowContextMenuFormatter = input@(Html.Raw("<RowContextMenuFormatter>"))();
-    protected readonly rowFocusVisible = input@(Html.Raw("<boolean>"))();
-    protected readonly rowClassFormatter = input@(Html.Raw("<RowClassFormatter>"))();
-    protected readonly rowSelectionFormatter = input@(Html.Raw("<RowSelectionFormatter>"))({});
-    protected readonly columns = input@(Html.Raw("<ColumnDefinition[]>"))(@Html.CreateColumnDefinitions(Model.Columns, Options.EnableI18N));
+    private readonly tableConfiguration = inject(ENTRY_TABLE_CONFIGURATION);
 
-    protected readonly pageChange = output@(Html.Raw("<PageEvent>"))();
-    protected readonly sortChange = output@(Html.Raw("<SortEvent>"))();
-    protected readonly selectionChange = output@(Html.Raw($"<{Model.ComponentInfo.ModelType}[]>"))();
-    protected readonly contextMenuItemSelected = output@(Html.Raw($"<{{ itemId: string; rowData: {Model.ComponentInfo.ModelType} }}>"))();
-    protected readonly rowClick = output@(Html.Raw($"<{Model.ComponentInfo.ModelType}>"))();
+    readonly data = input.required@(Html.Raw($"<PagedData<{Model.ComponentInfo.ModelType}> | null>"))();
+    readonly loading = input@(Html.Raw("<boolean>"))(false);
+    readonly showPaginator = input@(Html.Raw("<boolean>"))(@Model.Pagination.ShowPaginator.ToString().ToLower());
+    readonly showFirstLastButtons = input@(Html.Raw("<boolean>"))(@Model.Pagination.ShowFirstLastPageButtons.ToString().ToLower());
+    readonly pageSizeOptions = input@(Html.Raw("<number[]>"))(@Html.JsArray(Model.Pagination.PageSizeOptions));
+    readonly hidePageSize = input@(Html.Raw("<boolean>"))(!@Model.Pagination.ShowPageSize.ToString().ToLower());
+    readonly defaultSort = input@(Html.Raw("<{ sortBy?: string | undefined, sortDirection?: SortDirection }>"))();
+    readonly rowSelectable = input@(Html.Raw("<boolean>"))(@Model.Row.IsSelectable.ToString().ToLower());
+    readonly multiSelectable = input@(Html.Raw("<boolean>"))(@((Model.Row.Selection == RowSelectionType.Multiple).ToString().ToLower()));
+    readonly showSelectAllCheckbox = input@(Html.Raw("<boolean>"))(@Model.Row.ShowSelectAllOption.ToString().ToLower());
+    readonly rowSelected = input@(Html.Raw($"<{Model.ComponentInfo.ModelType}[]>"))([]);
+    readonly headerTemplate = input@(Html.Raw("<TemplateRef<unknown> | CellTemplate>"))();
+    readonly cellTemplate = input@(Html.Raw("<TemplateRef<unknown> | CellTemplate>"))();
+    readonly noResultText = input@(Html.Raw("<string>"))(this.tableConfiguration.noResultsText);
+    readonly noResultTemplate = input@(Html.Raw("<TemplateRef<unknown> | null>"))(null);
+    readonly showContextMenu = input@(Html.Raw("<boolean>"))(@Model.Row.ShowContextMenu.ToString().ToLower());
+    readonly contextMenuItems = input@(Html.Raw("<ContextMenuItem[]>"))(@Html.CreateContextMenuItems(Model.Row.ContextMenuItems, Options.EnableI18N));
+    readonly rowContextMenuFormatter = input@(Html.Raw("<RowContextMenuFormatter>"))();
+    readonly rowFocusVisible = input@(Html.Raw("<boolean>"))(this.tableConfiguration.rowFocusVisible);
+    readonly rowClassFormatter = input@(Html.Raw("<RowClassFormatter>"))();
+    readonly rowSelectionFormatter = input@(Html.Raw("<RowSelectionFormatter>"))({});
+    readonly columns = input@(Html.Raw("<ColumnDefinition[]>"))();
 
+    readonly pageChange = output@(Html.Raw("<PageEvent>"))();
+    readonly sortChange = output@(Html.Raw("<SortEvent>"))();
+    readonly selectionChange = output@(Html.Raw($"<{Model.ComponentInfo.ModelType}[]>"))();
+    readonly contextMenuItemSelected = output@(Html.Raw($"<{{ itemId: string; rowData: {Model.ComponentInfo.ModelType} }}>"))();
+    readonly rowClick = output@(Html.Raw($"<{Model.ComponentInfo.ModelType}>"))();
+
+    private readonly entryTable = viewChild@(Html.Raw($"<EntryTableComponent<{Model.ComponentInfo.ModelType}>>"))(EntryTableComponent);
     @if (Model.HasColumns)
     {
         @Html.AllCustomCellTemplateViewChildRefs(Model.Columns, true)
+    }
+
+    protected readonly tableColumns = computed@(Html.Raw("<ColumnDefinition[]>"))(() => this.columns() ?? @Html.CreateColumnDefinitions(Model.Columns, Options.EnableI18N, true));
+
+    private previousSelection: unknown[] | undefined;
+
+    private readonly isSameSelection = (firstSelection: unknown[], secondSelection: unknown[]): boolean =>
+        firstSelection.length === secondSelection.length && firstSelection.every((row, index) => row === secondSelection[index]);
+
+@* entry-table has no selection output since entry-components 21, so the selection is read from its rowSelection signal. *@
+    constructor() {
+        effect(() => {
+            const selection = this.entryTable()?.rowSelection().selected;
+            if (selection === undefined) {
+                return;
+            }
+
+            if (this.previousSelection !== undefined && !this.isSameSelection(this.previousSelection, selection)) {
+                this.selectionChange.emit([...selection]);
+            }
+            this.previousSelection = selection;
+        });
     }
 }

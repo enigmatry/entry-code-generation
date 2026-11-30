@@ -20,9 +20,9 @@ public static class EnigmatryGridHtmlHelperExtensions
         return html.Raw(htmlContent);
     }
 
-    public static IHtmlContent CreateColumnDefinitions(this IHtmlHelper html, IEnumerable<ColumnDefinition> columns, bool enableI18N)
+    public static IHtmlContent CreateColumnDefinitions(this IHtmlHelper html, IEnumerable<ColumnDefinition> columns, bool enableI18N, bool withSignals = false)
     {
-        var columnDefinitions = columns.Select(definition => CreateColumnDef(definition, enableI18N)).ToList();
+        var columnDefinitions = columns.Select(definition => CreateColumnDef(definition, enableI18N, withSignals)).ToList();
         var htmlContent = columnDefinitions.Any() ? $"[\r\n{String.Join(",\r\n", columnDefinitions)}\r\n\t]" : "[]";
 
         return html.Raw(htmlContent);
@@ -48,12 +48,12 @@ public static class EnigmatryGridHtmlHelperExtensions
 
     #region [private]
 
-    private static string CreateColumnDef(ColumnDefinition column, bool enableI18N)
+    private static string CreateColumnDef(ColumnDefinition column, bool enableI18N, bool withSignals)
     {
         var columnType = column.Formatter.JsFormatterName;
         var columnTypeParams = column.Formatter.ToJsObject();
         var propertyName = column.Property.Camelize();
-        var cellTemplate = $"this.{CustomCellTemplateRefId(column)}";
+        var cellTemplate = withSignals ? $"this.{CustomCellTemplateRefId(column)}()" : $"this.{CustomCellTemplateRefId(column)}";
 
         var header = enableI18N ? AngularLocalization.Localize(column.TranslationId, column.HeaderName) : column.HeaderName;
         var sortProperties = new KeyValuePair<string, string>[] { new("id", column.SortId ?? string.Empty) };
@@ -76,7 +76,7 @@ public static class EnigmatryGridHtmlHelperExtensions
     {
         var templateRefId = CustomCellTemplateRefId(column);
         return withSignals ?
-            $"\tprotected readonly {templateRefId} = viewChild<TemplateRef<unknown>>('{templateRefId}');" :
+            $"\tprivate readonly {templateRefId} = viewChild<TemplateRef<unknown>>('{templateRefId}');" :
             $"@ViewChild('{templateRefId}', {{ static: true }}) {templateRefId}: TemplateRef<unknown>;";
     }
 

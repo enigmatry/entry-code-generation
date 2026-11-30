@@ -41,9 +41,9 @@ Angular v22 changed the meaning of an omitted `changeDetection`: a component tha
 
 ## Prerequisites
 
-1. **Angular v22 or later** in the consuming application. The generated code uses the built-in control flow (`@if`/`@for`), signal inputs (`input()`, `model()`, `output()`), `toSignal`/`toObservable`, and standalone component imports.
-2. **Angular Material** must be installed; the generated components import `MatFormFieldModule`, `MatInputModule`, `MatSelectModule`, etc. as needed. If any form uses a `DateTimePickerFormControl`, `@mat-datetimepicker/core` is required as well.
-3. **`@enigmatry/entry-form`** at a version that exports:
+1. **Angular v22.1 or later** in the consuming application; the 22.x `@enigmatry/entry-components` and `@enigmatry/entry-form` packages peer-depend on `@angular/core ^22.1`. The generated code uses the built-in control flow (`@if`/`@for`), signal inputs (`input()`, `model()`, `output()`), `toSignal`/`toObservable`, and standalone component imports.
+2. **Angular Material** must be installed; the generated components import `MatFormFieldModule`, `MatInputModule`, `MatSelectModule`, etc. as needed. If any form uses a `DateTimePickerFormControl`, `@mat-datetimepicker/core` is required as well, together with `@angular/animations`: `@mat-datetimepicker/core` imports it without declaring it as a dependency, and Angular v22 projects no longer include it by default.
+3. **`@enigmatry/entry-components` 22.x** for lists (`EntryTableComponent` and `ENTRY_TABLE_CONFIGURATION` from `@enigmatry/entry-components/table`) and **`@enigmatry/entry-form` 22.x**, which exports:
    - `IFieldExpressionDictionary<T>`, `IFieldPropertyExpressionDictionary<T>` (also used by the Formly output),
    - `SelectConfiguration`, `sortOptions`,
    - `ENTRY_ASYNC_VALIDATOR_RESOLVER` (injection token; only needed when controls use `.WithValidators(...)`), and `provideEntryAsyncValidators` if you register the validators with it as shown under [Validation](#validation),
@@ -285,7 +285,19 @@ CSS hooks are preserved: every field carries `entry-<property>-field entry-<cont
 
 ## List (table) components
 
-Lists never used Formly, so the migration is mechanical: the signals list component is standalone (imports `EntryTableComponent` from `@enigmatry/entry-components/table`), uses `input()`/`output()` signals and `OnPush`. All input and output names (`data`, `loading`, `pageChange`, `sortChange`, `rowClick`, ...) are unchanged, so parent templates typically migrate without edits — only the module registration changes (import the component directly).
+Lists never used Formly, so the migration is mechanical: the signals list component is standalone (imports `EntryTableComponent` from `@enigmatry/entry-components/table`), uses `input()`/`output()` signals and `OnPush`. All input and output names (`data`, `loading`, `pageChange`, `sortChange`, `selectionChange`, `rowClick`, ...) are unchanged, so parent templates typically migrate without edits — only the module registration changes (import the component directly). The differences:
+
+- **Custom cells need an import.** A column with `.WithCustomComponent(...)` also needs `.WithImport("<ComponentSymbol>", "<module-path>")`, so the standalone list can import the cell component (the Formly-era list relied on the feature module instead):
+
+  ```csharp
+  builder.Column(x => x.Status)
+      .WithCustomComponent("app-user-status-cell")
+      .WithImport("UserStatusCellComponent", "src/app/shared/user-status-cell.component");
+  ```
+
+  The imported symbol must be a standalone component. A cell component still declared in an NgModule (`standalone: false`) either becomes standalone, or `.WithImport(...)` names an NgModule that exports it. The cell component receives the row as `rowData` and the column as `columnDefinition` (the Formly-era list bound it as `colDef`), so rename that input on existing cell components.
+- **Unset inputs follow the app-wide table configuration.** `noResultText` and `rowFocusVisible` default to the values given to `provideEntryTableConfiguration(...)`, exactly as when `entry-table` is used directly.
+- **`selectionChange`** emits the selected rows whenever the selection changes, including when a parent's new `rowSelected` value changes it; feeding the emitted rows back into `[rowSelected]` does not emit again.
 
 ## Known limitations of the signals templates
 
@@ -296,6 +308,7 @@ These are validated at generation time where possible — the tool throws a desc
 | Nested arrays (an `ArrayFormControl` inside another array's item) | Generation error |
 | `AutocompleteFormControl` inside an array item | Generation error (per-row filter state cannot be generated) |
 | Custom/rich-text control without `.WithImport(...)` | Generation error |
+| List column with `.WithCustomComponent(...)` but without `.WithImport(...)` | Generation error |
 | A root select property named like an array-item select (`addressesCountry` next to `addresses[].country`) | Generation error (the generated members would collide) |
 | `fieldsHideExpressions` / `fieldsLabelExpressions` / `fieldsDisableExpressions` for array-item children | Supported with `'arrayProperty.childProperty'` keys; the expression receives the **row item** as its argument |
 | `fieldsPropertyExpressions` / `fieldsRequiredExpressions` for array-item children | Not supported (root-level controls only) |
@@ -306,10 +319,10 @@ These are validated at generation time where possible — the tool throws a desc
 
 ## Step-by-step checklist
 
-1. Upgrade the application to Angular v22+ and update `@enigmatry/entry-form` / `@enigmatry/entry-components` to matching versions.
+1. Upgrade the application to Angular v22.1+ and update `@enigmatry/entry-form` / `@enigmatry/entry-components` to 22.x.
 2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`.
 3. In the configuration assembly:
-   - add `.WithImport(...)` to every `CustomFormControl` and `RichTextInputFormControl`;
+   - add `.WithImport(...)` to every `CustomFormControl` and `RichTextInputFormControl`, and to every list column with `.WithCustomComponent(...)`;
    - replace wrapper usage per the table above;
    - add `.WithReadonlyDisplay()` to forms that relied on `ENTRY_FIELD_TYPE_RESOLVER`;
    - optionally adopt the new names (`ControlTypes`, `RuleName`, ...).
@@ -329,6 +342,8 @@ These are validated at generation time where possible — the tool throws a desc
 | Symptom | Cause / fix |
 |---|---|
 | Generation fails: *"renders a custom element, but no import is configured"* | Add `.WithImport("<Symbol>", "<package>")` to the named control. |
+| Generation fails: *"renders the custom cell component ..., but no import is configured"* | Add `.WithImport("<Symbol>", "<module-path>")` to the named list column. |
+| Build fails: *"Cannot find package '@angular/animations'"* from `@mat-datetimepicker/core` | Install `@angular/animations` at the application's Angular version. |
 | Generation fails: *"Nested arrays are not supported"* / *"Autocomplete controls are not supported inside array items"* | Restructure the form — see [limitations](#known-limitations-of-the-signals-templates). |
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |

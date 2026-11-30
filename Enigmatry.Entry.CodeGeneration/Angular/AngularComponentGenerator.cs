@@ -38,6 +38,11 @@ public class AngularComponentGenerator : IComponentGenerator
             }
         }
 
+        if (useSignals && component is ListComponentModel listComponent)
+        {
+            SignalsListComponentValidator.Validate(listComponent);
+        }
+
         foreach (var templateInfo in _angularSettings.GetComponentTemplates(useSignals))
         {
             var templatePath = templateInfo.TemplatePath.FormatWith(GetTemplateNameFor(component));

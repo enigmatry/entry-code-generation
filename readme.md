@@ -98,11 +98,32 @@ List configuration is built via `ListComponentBuilder` api.
 | WithTranslationId() | TODO |
 | WithSortId() | TODO |
 | WithFormat() | TODO |
-| WithCustomComponent() | TODO |
+| WithCustomComponent() | Render the cells of this column with a custom component, by its selector. See [Custom cells](#custom-cells) |
+| WithImport() | Symbol and module path of the custom cell component, imported by the generated signals list. Required with `WithCustomComponent()` when generating signals components |
 | WithCustomCssClass() | TODO |
 | WithCustomProperties() | TODO |
 
 ### Custom cells
+
+A column configured with `WithCustomComponent()` renders each of its cells with that component, passing the row as `rowData` and the column definition as `columnDefinition`. The generated signals list is standalone, so it also needs to know where to import the component from. The imported symbol must be a standalone component, or an NgModule that exports a cell component declared with `standalone: false`:
+
+```csharp
+builder.Column(x => x.Status)
+    .WithCustomComponent("app-user-status-cell")
+    .WithImport("UserStatusCellComponent", "src/app/shared/user-status-cell.component");
+```
+
+```typescript
+@Component({
+  selector: 'app-user-status-cell',
+  template: '{{ rowData().status }}',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class UserStatusCellComponent {
+  readonly rowData = input.required<UserListItem>();
+  readonly columnDefinition = input.required<ColumnDefinition>();
+}
+```
 
 ### Custom headers
 
