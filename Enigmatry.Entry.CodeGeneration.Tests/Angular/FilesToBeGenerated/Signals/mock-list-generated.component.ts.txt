@@ -10,53 +10,78 @@
 // @ts-nocheck
 // @ts-ignore
 // @ts-expect-error
-import { input, output, ChangeDetectionStrategy, Component, TemplateRef } from '@angular/core';
-import { EntryTableComponent, PagedData, SortDirection, CellTemplate, ContextMenuItem, 
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, TemplateRef, viewChild } from '@angular/core';
+import { ENTRY_TABLE_CONFIGURATION, EntryTableComponent, PagedData, SortDirection, CellTemplate, ContextMenuItem,
     RowContextMenuFormatter, RowClassFormatter, RowSelectionFormatter, ColumnDefinition, PageEvent, SortEvent } from '@enigmatry/entry-components/table';
+import { CustomCellComponent } from 'src/app/shared/custom-cell.component';
 import { ListMockItem } from 'src/app/api/api-reference';
 
 @Component({
   selector: 'app-g-mock-list',
-  imports: [EntryTableComponent],
+  imports: [EntryTableComponent, CustomCellComponent],
   templateUrl: './mock-list-generated.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MockListGeneratedComponent {
-    protected readonly data = input.required<PagedData<ListMockItem> | null>();
-    protected readonly loading = input<boolean>(false);
-    protected readonly showPaginator = input<boolean>(true);
-    protected readonly showFirstLastButtons = input<boolean>(true);
-    protected readonly pageSizeOptions = input<number[]>([20, 50, 100]);
-    protected readonly hidePageSize = input<boolean>(!true);
-    protected readonly defaultSort = input<{ sortBy?: string | undefined, sortDirection?: SortDirection }>();
-    protected readonly rowSelectable = input<boolean>(false);
-    protected readonly multiSelectable = input<boolean>(false);
-    protected readonly showSelectAllCheckbox = input<boolean>(true);
-    protected readonly rowSelected = input<ListMockItem[]>(true);
-    protected readonly headerTemplate = input<TemplateRef<unknown> | CellTemplate>();
-    protected readonly cellTemplate = input<TemplateRef<unknown> | CellTemplate>();
-    protected readonly noResultText = input<string>();
-    protected readonly noResultTemplate = input<TemplateRef<unknown> | null>();
-    protected readonly showContextMenu = input<boolean>(true);
-    protected readonly contextMenuItems = input<ContextMenuItem[]>([
+    private readonly tableConfiguration = inject(ENTRY_TABLE_CONFIGURATION);
+
+    readonly data = input.required<PagedData<ListMockItem> | null>();
+    readonly loading = input<boolean>(false);
+    readonly showPaginator = input<boolean>(true);
+    readonly showFirstLastButtons = input<boolean>(true);
+    readonly pageSizeOptions = input<number[]>([20, 50, 100]);
+    readonly hidePageSize = input<boolean>(!true);
+    readonly defaultSort = input<{ sortBy?: string | undefined, sortDirection?: SortDirection }>();
+    readonly rowSelectable = input<boolean>(false);
+    readonly multiSelectable = input<boolean>(false);
+    readonly showSelectAllCheckbox = input<boolean>(true);
+    readonly rowSelected = input<ListMockItem[]>([]);
+    readonly headerTemplate = input<TemplateRef<unknown> | CellTemplate>();
+    readonly cellTemplate = input<TemplateRef<unknown> | CellTemplate>();
+    readonly noResultText = input<string>(this.tableConfiguration.noResultsText);
+    readonly noResultTemplate = input<TemplateRef<unknown> | null>(null);
+    readonly showContextMenu = input<boolean>(true);
+    readonly contextMenuItems = input<ContextMenuItem[]>([
 		{ id: 'edit', name: $localize `:@@:Edit` },
 		{ id: 'delete', name: $localize `:@@:Delete` }
 	]);
-    protected readonly rowContextMenuFormatter = input<RowContextMenuFormatter>();
-    protected readonly rowFocusVisible = input<boolean>();
-    protected readonly rowClassFormatter = input<RowClassFormatter>();
-    protected readonly rowSelectionFormatter = input<RowSelectionFormatter>({});
-    protected readonly columns = input<ColumnDefinition[]>([
+    readonly rowContextMenuFormatter = input<RowContextMenuFormatter<ListMockItem>>();
+    readonly rowFocusVisible = input<boolean>(this.tableConfiguration.rowFocusVisible);
+    readonly rowClassFormatter = input<RowClassFormatter>();
+    readonly rowSelectionFormatter = input<RowSelectionFormatter>({});
+    readonly columns = input<ColumnDefinition[]>();
+
+    readonly pageChange = output<PageEvent>();
+    readonly sortChange = output<SortEvent>();
+    readonly selectionChange = output<ListMockItem[]>();
+    readonly contextMenuItemSelected = output<{ itemId: string; rowData: ListMockItem }>();
+    readonly rowClick = output<ListMockItem>();
+
+    private readonly entryTable = viewChild<EntryTableComponent<ListMockItem>>(EntryTableComponent);
+	private readonly nameTemplate = viewChild<TemplateRef<unknown>>('nameTemplate');
+
+    protected readonly tableColumns = computed<ColumnDefinition[]>(() => this.columns() ?? [
 		{ field: 'id', hide: true, sortable: true },
-		{ field: 'name', header: $localize `:@@CUSTOM_TRANSLATION_ID:Name`, hide: false, sortable: true, cellTemplate: this.nameTemplate, class: 'name-custom-class', customProperties: 		{ codeSystem: 'ABC' }, sortProperties: 		{ id: 'User.Name' } },
+		{ field: 'name', header: $localize `:@@CUSTOM_TRANSLATION_ID:Name`, hide: false, sortable: true, cellTemplate: this.nameTemplate(), class: 'name-custom-class', customProperties: 		{ codeSystem: 'ABC' }, sortProperties: 		{ id: 'User.Name' } },
 		{ field: 'date', header: $localize `:@@test.mock-list.date:Date`, hide: false, sortable: true, type: 'date', typeParameter: { name: 'date', format: 'mediumDate', timezone: 'UTC', locale: 'en' } }
 	]);
 
-    protected readonly pageChange = output<PageEvent>();
-    protected readonly sortChange = output<SortEvent>();
-    protected readonly selectionChange = output<ListMockItem[]>();
-    protected readonly contextMenuItemSelected = output<{ itemId: string; rowData: ListMockItem }>();
-    protected readonly rowClick = output<ListMockItem>();
+    private previousSelection: unknown[] | undefined;
 
-	protected readonly nameTemplate = viewChild<TemplateRef<unknown>>('nameTemplate');
+    private readonly isSameSelection = (firstSelection: unknown[], secondSelection: unknown[]): boolean =>
+        firstSelection.length === secondSelection.length && firstSelection.every((row, index) => row === secondSelection[index]);
+
+    constructor() {
+        effect(() => {
+            const selection = this.entryTable()?.rowSelection().selected;
+            if (selection === undefined) {
+                return;
+            }
+
+            if (this.previousSelection !== undefined && !this.isSameSelection(this.previousSelection, selection)) {
+                this.selectionChange.emit([...selection]);
+            }
+            this.previousSelection = selection;
+        });
+    }
 }

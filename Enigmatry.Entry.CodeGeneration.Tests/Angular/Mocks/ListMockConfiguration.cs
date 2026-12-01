@@ -21,6 +21,7 @@ public class ListMockConfiguration : IListComponentConfiguration<ListMock.Item>
             .IsSortable(true).WithSortId("User.Name")
             .WithTranslationId(Constants.CustomTranslationId)
             .WithCustomComponent("custom-cell")
+            .WithImport("CustomCellComponent", "src/app/shared/custom-cell.component")
             .WithCustomCssClass("name-custom-class")
             .WithCustomProperties(new Dictionary<string, string> {{"CodeSystem", "ABC"}});
 

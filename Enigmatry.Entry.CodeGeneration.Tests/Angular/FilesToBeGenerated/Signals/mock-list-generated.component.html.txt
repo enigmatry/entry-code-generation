@@ -2,14 +2,14 @@
 
 <entry-table
                 class="entry-mock-list-table entry-table"
-                [columns]="columns()"
+                [columns]="tableColumns()"
                 [data]="data()"
                 [showPaginator]="showPaginator()"
                 [showFirstLastButtons]="showFirstLastButtons()"
                 [pageSizeOptions]="pageSizeOptions()"
                 [hidePageSize]="hidePageSize()"
-                [sortActive]="defaultSort().sortBy ?? ''"
-                [sortDirection]="defaultSort().sortDirection ?? ''"
+                [sortActive]="defaultSort()?.sortBy ?? ''"
+                [sortDirection]="defaultSort()?.sortDirection ?? ''"
                 [multiSelectable]="multiSelectable()"
                 [rowSelectable]="rowSelectable()"
                 [showSelectAllCheckbox]="showSelectAllCheckbox()"
@@ -27,11 +27,10 @@
                 [rowFocusVisible]="rowFocusVisible()"
                 (pageChange)="pageChange.emit($event)"
                 (sortChange)="sortChange.emit($event)"
-                (rowSelectionChange)="selectionChange.emit($event)"
                 (contextMenuItemSelected)="contextMenuItemSelected.emit($event)"
                 (rowClick)="rowClick.emit($event)">
 </entry-table>
 
-<ng-template #nameTemplate let-row let-index="index" let-column="columnDefinition">
+<ng-template #nameTemplate let-row let-index="index" let-column="colDef">
     <custom-cell [rowData]="row" [columnDefinition]="column"></custom-cell>
 </ng-template>

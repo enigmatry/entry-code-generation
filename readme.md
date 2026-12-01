@@ -10,6 +10,7 @@ The generator is one of the three parts of Entry, the open-source foundation des
 
 * [Intro](#intro)
 * [Glossary](#glossary)
+* [Version compatibility](#version-compatibility)
 * [Setup](#setup)
   * [Configure Enigmatry npm feed authentication (temp)](#configure-enigmatry-npm-feed-authentication-temp)
   * [Install codegen tool](#install-codegen-tool)
@@ -39,6 +40,18 @@ The generator is one of the three parts of Entry, the open-source foundation des
 | codegen tool | Enigmatry Entry Code Generator dotnet tool used to generate client side components |
 | List | Table component that supports: multiple rows, headers, sorting, paging, sow selection, context menu, etc. |
 | Form | Form component that supports: TODO |
+
+## Version compatibility
+
+The codegen major version tracks the Angular major version it generates for. Pick the codegen major that matches the Angular major of the consuming application.
+
+| codegen | Angular | Branch |
+|-|-|-|
+| 22.x | 22 | `master` |
+| 21.x | 21 | `release/21` |
+| 20.x | 20 | `release/20` |
+
+Earlier majors follow the same rule. `@enigmatry/entry-components` and `@enigmatry/entry-form` use the same scheme, so their major must match the Angular major as well — generated code imports from both, and their peer dependencies pin `@angular/core` to a single major.
 
 ## Setup
 
@@ -85,11 +98,32 @@ List configuration is built via `ListComponentBuilder` api.
 | WithTranslationId() | TODO |
 | WithSortId() | TODO |
 | WithFormat() | TODO |
-| WithCustomComponent() | TODO |
+| WithCustomComponent() | Render the cells of this column with a custom component, by its selector. See [Custom cells](#custom-cells) |
+| WithImport() | Symbol and module path of the custom cell component, imported by the generated signals list. Required with `WithCustomComponent()` when generating signals components |
 | WithCustomCssClass() | TODO |
 | WithCustomProperties() | TODO |
 
 ### Custom cells
+
+A column configured with `WithCustomComponent()` renders each of its cells with that component, passing the row as `rowData` and the column definition as `columnDefinition`. The generated signals list is standalone, so it also needs to know where to import the component from. The imported symbol must be a standalone component, or an NgModule that exports a cell component declared with `standalone: false`:
+
+```csharp
+builder.Column(x => x.Status)
+    .WithCustomComponent("app-user-status-cell")
+    .WithImport("UserStatusCellComponent", "src/app/shared/user-status-cell.component");
+```
+
+```typescript
+@Component({
+  selector: 'app-user-status-cell',
+  template: '{{ rowData().status }}',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class UserStatusCellComponent {
+  readonly rowData = input.required<UserListItem>();
+  readonly columnDefinition = input.required<ColumnDefinition>();
+}
+```
 
 ### Custom headers
 
