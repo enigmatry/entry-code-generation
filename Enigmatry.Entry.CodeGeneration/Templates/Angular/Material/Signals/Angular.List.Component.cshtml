@@ -36,7 +36,7 @@ export class @Model.AngularComponentName() {
     readonly noResultTemplate = input@(Html.Raw("<TemplateRef<unknown> | null>"))(null);
     readonly showContextMenu = input@(Html.Raw("<boolean>"))(@Model.Row.ShowContextMenu.ToString().ToLower());
     readonly contextMenuItems = input@(Html.Raw("<ContextMenuItem[]>"))(@Html.CreateContextMenuItems(Model.Row.ContextMenuItems, Options.EnableI18N));
-    readonly rowContextMenuFormatter = input@(Html.Raw("<RowContextMenuFormatter>"))();
+    readonly rowContextMenuFormatter = input@(Html.Raw($"<RowContextMenuFormatter<{Model.ComponentInfo.ModelType}>>"))();
     readonly rowFocusVisible = input@(Html.Raw("<boolean>"))(this.tableConfiguration.rowFocusVisible);
     readonly rowClassFormatter = input@(Html.Raw("<RowClassFormatter>"))();
     readonly rowSelectionFormatter = input@(Html.Raw("<RowSelectionFormatter>"))({});

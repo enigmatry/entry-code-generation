@@ -45,7 +45,7 @@ export class MockListGeneratedComponent {
 		{ id: 'edit', name: $localize `:@@:Edit` },
 		{ id: 'delete', name: $localize `:@@:Delete` }
 	]);
-    readonly rowContextMenuFormatter = input<RowContextMenuFormatter>();
+    readonly rowContextMenuFormatter = input<RowContextMenuFormatter<ListMockItem>>();
     readonly rowFocusVisible = input<boolean>(this.tableConfiguration.rowFocusVisible);
     readonly rowClassFormatter = input<RowClassFormatter>();
     readonly rowSelectionFormatter = input<RowSelectionFormatter>({});
