@@ -2,7 +2,7 @@
 
 This guide describes how to move an application from the **deprecated Formly output** (Angular v17+, `@ngx-formly`-based form components wrapped in NgModules) to the **signals output** (Angular v22+, standalone components built on plain Angular Material and reactive forms, with signal-based inputs/outputs).
 
-The Formly templates remain in the tool but are **frozen and deprecated**: they receive no new features and will be removed in a future major version.
+From codegen 22 the signals output is the default. The Formly templates remain in the tool but are **frozen and deprecated**: they receive no new features and will be removed in codegen 23.
 
 - [What changes at a glance](#what-changes-at-a-glance)
 - [Prerequisites](#prerequisites)
@@ -53,12 +53,15 @@ Angular v22 changed the meaning of an omitted `changeDetection`: a component tha
 
 ## Enabling signals generation
 
-Signals generation is opt-in via the CLI flag:
+Signals generation is the default. To keep generating through the deprecated Formly templates, pass `--signals false`:
 
 ```bash
-entry-codegen -sa <your-assembly>.dll -dd <destination> --signals
-# short form: -sig
+entry-codegen -sa <your-assembly>.dll -dd <destination>                  # signals output
+entry-codegen -sa <your-assembly>.dll -dd <destination> --signals false  # deprecated Formly output
+# short form: -sig false
 ```
+
+`--signals` without a value still means signals, so pipelines that already pass it keep working.
 
 The `--standalone-components` / `-stc` flag only affects the deprecated Formly module output and is ignored by the signals templates (signals components are always standalone).
 
@@ -80,12 +83,13 @@ The same method exists on `ListComponentBuilder<T>`. When set, the per-component
 
 The per-component override enables migrating one form at a time, but there is one structural caveat: **feature modules**.
 
-While the global `--signals` flag is off, the tool still generates a `<feature>-generated.module.ts` per feature, and that module lists *all* of the feature's generated components in `declarations`. A standalone (signals) component cannot be declared in an NgModule — Angular rejects it at compile time.
+The tool generates a `<feature>-generated.module.ts` for every feature that has at least one component on the Formly templates, and that module lists *all* of the feature's generated components in `declarations`. A standalone (signals) component cannot be declared in an NgModule — Angular rejects it at compile time.
 
 Practical consequences:
 
-- Migrate **feature by feature**, not control by control. When you flip the components of a feature to signals, stop importing that feature's `*-generated.module.ts` and import the generated standalone components directly where they are used.
-- Once every feature is migrated, run the tool with `--signals` globally, remove the per-component `WithSignals()` calls, and delete all `*-generated.module.ts` files (the signals run no longer generates or overwrites them, so stale copies linger until deleted).
+- Migrate **feature by feature**, not control by control. Either run the tool with `--signals false` and add `WithSignals()` to the components of each migrated feature, or run it with the default and pin the features not migrated yet with `WithSignals(false)`.
+- Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it and import the generated standalone components directly where they are used.
+- Once every feature is migrated, drop `--signals false`, remove the per-component `WithSignals(...)` calls, and delete any remaining `*-generated.module.ts` files.
 
 ## Configuration API changes (C#)
 
@@ -320,20 +324,20 @@ These are validated at generation time where possible — the tool throws a desc
 ## Step-by-step checklist
 
 1. Upgrade the application to Angular v22.1+ and update `@enigmatry/entry-form` / `@enigmatry/entry-components` to 22.x.
-2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`.
+2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`. It generates signals output by default, so until every feature is migrated, run it with `--signals false` or pin the features not migrated yet with `WithSignals(false)` (see [Gradual migration](#gradual-migration-and-its-limits)).
 3. In the configuration assembly:
    - add `.WithImport(...)` to every `CustomFormControl` and `RichTextInputFormControl`, and to every list column with `.WithCustomComponent(...)`;
    - replace wrapper usage per the table above;
    - add `.WithReadonlyDisplay()` to forms that relied on `ENTRY_FIELD_TYPE_RESOLVER`;
    - optionally adopt the new names (`ControlTypes`, `RuleName`, ...).
 4. Provide the named async validators with `provideEntryAsyncValidators(...)` if any control uses `.WithValidators(...)`.
-5. Pick a feature, add `builder.WithSignals()` to its components, regenerate, and:
-   - stop importing the feature's `*-generated.module.ts`; import the generated standalone components directly;
+5. Pick a feature, switch its components to signals (add `builder.WithSignals()` when running with `--signals false`, or remove `WithSignals(false)`), regenerate, and:
+   - delete the feature's `*-generated.module.ts` and stop importing it; import the generated standalone components directly;
    - change dynamic select bindings from `[xOptions]="array"` to `[xCallback]="observable$"`;
    - remove any code that provided `ENTRY_FIELD_TYPE_RESOLVER` or registered Formly types/wrappers for this feature.
 6. Repeat per feature. When all features are migrated:
-   - switch the pipeline to `entry-codegen ... --signals` and delete the per-component `WithSignals()` calls;
-   - delete all `*-generated.module.ts` files;
+   - drop `--signals false` from the pipeline and delete the per-component `WithSignals(...)` calls;
+   - delete any remaining `*-generated.module.ts` files;
    - remove `@ngx-formly/*` from `package.json` and the Formly setup (root module config, global message registry, custom field types/wrappers).
 7. Regenerate everything once more and run your e2e/UI tests — the DOM structure inside forms changes (Material markup instead of `<formly-form>`), so selectors in tests may need updating.
 

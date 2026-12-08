@@ -29,7 +29,7 @@ public class AngularComponentGenerator : IComponentGenerator
     {
         var componentDirectory = Path.Combine(outputDir, component.AngularComponentDirectory());
 
-        var useSignals = component.WithSignals ?? options.WithSignals;
+        var useSignals = component.UsesSignals(options);
         if (useSignals && component is FormComponentModel formComponent)
         {
             foreach (var warning in SignalsFormComponentValidator.Validate(formComponent))

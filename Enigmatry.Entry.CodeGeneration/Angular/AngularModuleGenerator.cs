@@ -22,7 +22,8 @@ public class AngularModuleGenerator(IComponentGenerator componentGenerator, ITem
             await componentGenerator.GenerateAsync(options, directory, component);
         }
 
-        foreach (var templateInfo in angularSettings.GetModuleTemplates(options.WithSignals))
+        var allComponentsUseSignals = module.Components.All(component => component.UsesSignals(options));
+        foreach (var templateInfo in angularSettings.GetModuleTemplates(allComponentsUseSignals))
         {
             var fileName = templateInfo.FileNamingPattern.FormatWith(module.Name.Kebaberize());
             var filePath = Path.Combine(directory, fileName);

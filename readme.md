@@ -71,6 +71,10 @@ Earlier majors follow the same rule. `@enigmatry/entry-components` and `@enigmat
 
 ### Run codegen tool
 
+```entry-codegen -sa <your-assembly>.dll -dd <destination>```
+
+The tool generates signals-based standalone components. `--signals false` generates the deprecated Formly output instead, until it is removed in codegen 23; see [the migration guide](MIGRATION.md).
+
 ## Tables
 
 TODO: explain `IListComponentConfiguration` builder
@@ -105,7 +109,7 @@ List configuration is built via `ListComponentBuilder` api.
 
 ### Custom cells
 
-A column configured with `WithCustomComponent()` renders each of its cells with that component, passing the row as `rowData` and the column definition as `columnDefinition`. The generated signals list is standalone, so it also needs to know where to import the component from. The imported symbol must be a standalone component, or an NgModule that exports a cell component declared with `standalone: false`:
+A column configured with `WithCustomComponent()` renders each of its cells with that component, passing the row as `rowData` and the column definition as `columnDefinition`. The generated signals list is standalone, so it also needs to know where to import the component from, and the component must be standalone too:
 
 ```csharp
 builder.Column(x => x.Status)
