@@ -7,7 +7,7 @@ From codegen 22 the signals output is the default. The Formly templates remain i
 - [What changes at a glance](#what-changes-at-a-glance)
 - [Prerequisites](#prerequisites)
 - [Enabling signals generation](#enabling-signals-generation)
-- [Gradual migration and its limits](#gradual-migration-and-its-limits)
+- [Gradual migration](#gradual-migration)
 - [Configuration API changes (C#)](#configuration-api-changes-c)
 - [Generated component contract changes (TypeScript)](#generated-component-contract-changes-typescript)
 - [Validation](#validation)
@@ -79,16 +79,15 @@ public void Configure(FormComponentBuilder<UserModel> builder)
 
 The same method exists on `ListComponentBuilder<T>`. When set, the per-component value takes precedence over the CLI flag.
 
-## Gradual migration and its limits
+## Gradual migration
 
-The per-component override enables migrating one form at a time, but there is one structural caveat: **feature modules**.
+The per-component override lets a feature move to signals one component at a time.
 
-The tool generates a `<feature>-generated.module.ts` for every feature that has at least one component on the Formly templates, and that module lists *all* of the feature's generated components in `declarations`. A standalone (signals) component cannot be declared in an NgModule — Angular rejects it at compile time.
+The tool generates a `<feature>-generated.module.ts` for every feature that still has a component on the Formly templates. The module declares and exports only those components; the feature's signals components are standalone and are not part of it.
 
-Practical consequences:
-
-- Migrate **feature by feature**, not control by control. Either run the tool with `--signals false` and add `WithSignals()` to the components of each migrated feature, or run it with the default and pin the features not migrated yet with `WithSignals(false)`.
-- Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it and import the generated standalone components directly where they are used.
+- Either run the tool with `--signals false` and add `WithSignals()` to each migrated component, or run it with the default and pin the components not migrated yet with `WithSignals(false)`.
+- When a component moves to signals, it leaves the feature module: import the generated standalone component directly where it is used.
+- Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it.
 - Once every feature is migrated, drop `--signals false`, remove the per-component `WithSignals(...)` calls, and delete any remaining `*-generated.module.ts` files.
 
 ## Configuration API changes (C#)
@@ -324,7 +323,7 @@ These are validated at generation time where possible — the tool throws a desc
 ## Step-by-step checklist
 
 1. Upgrade the application to Angular v22.1+ and update `@enigmatry/entry-form` / `@enigmatry/entry-components` to 22.x.
-2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`. It generates signals output by default, so until every feature is migrated, run it with `--signals false` or pin the features not migrated yet with `WithSignals(false)` (see [Gradual migration](#gradual-migration-and-its-limits)).
+2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`. It generates signals output by default, so until every feature is migrated, run it with `--signals false` or pin the components not migrated yet with `WithSignals(false)` (see [Gradual migration](#gradual-migration)).
 3. In the configuration assembly:
    - add `.WithImport(...)` to every `CustomFormControl` and `RichTextInputFormControl`, and to every list column with `.WithCustomComponent(...)`;
    - replace wrapper usage per the table above;
@@ -351,7 +350,7 @@ These are validated at generation time where possible — the tool throws a desc
 | Generation fails: *"Nested arrays are not supported"* / *"Autocomplete controls are not supported inside array items"* | Restructure the form — see [limitations](#known-limitations-of-the-signals-templates). |
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |
-| Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | A still-generated feature module declares a migrated component — migrate the whole feature and stop using its generated module. |
+| Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | A `*-generated.module.ts` from an earlier run still declares the component: once all of a feature's components use signals, the tool no longer overwrites its module. Delete the module and import the components directly. |
 | Dynamic select renders no options | The binding is now `[<prop>Callback]` and expects an `Observable<unknown[]>`, not an array. |
 | Async validator never runs | `ENTRY_ASYNC_VALIDATOR_RESOLVER` is not provided (the component skips async validators when the token is absent), or the validator's camelized name is missing from the `provideEntryAsyncValidators` map (a development-mode console warning names it). |
 | Custom control ignores readonly mode | The custom component must expose a `readonly` input; the disabled state also propagates, through a `FormValueControl`'s `disabled` input or a `ControlValueAccessor`'s `setDisabledState`. |

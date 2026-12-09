@@ -109,7 +109,7 @@ List configuration is built via `ListComponentBuilder` api.
 
 ### Custom cells
 
-A column configured with `WithCustomComponent()` renders each of its cells with that component, passing the row as `rowData` and the column definition as `columnDefinition`. The generated signals list is standalone, so it also needs to know where to import the component from, and the component must be standalone too:
+A column configured with `WithCustomComponent()` renders each of its cells with that component, passing the row as `rowData` and the column definition as `columnDefinition`. The generated signals list is standalone, so it also needs to know where to import the component from. Write the cell component as standalone, as below; for a cell component still declared in an NgModule, see [the migration guide](MIGRATION.md#list-table-components).
 
 ```csharp
 builder.Column(x => x.Status)

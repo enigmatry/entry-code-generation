@@ -1,4 +1,6 @@
+using Enigmatry.Entry.CodeGeneration.Angular;
 using Enigmatry.Entry.CodeGeneration.Configuration;
+using Enigmatry.Entry.CodeGeneration.Configuration.Builder;
 using Enigmatry.Entry.CodeGeneration.Configuration.List;
 using Enigmatry.Entry.CodeGeneration.Rendering;
 using Enigmatry.Entry.CodeGeneration.Tests.Angular.Mocks;
@@ -16,16 +18,46 @@ internal sealed class AngularModuleGeneratorFixture : CodeGenerationFixtureBase
     public async Task ModuleIsGeneratedOnlyWhenAComponentUsesFormlyTemplates(bool optionsWithSignals, bool? componentWithSignals, bool moduleGenerated)
     {
         _options.WithSignals = optionsWithSignals;
-        var generator = GetService<IModuleGenerator>();
 
-        await generator.GenerateAsync(_options, new FeatureModule("Test", [CreateList(componentWithSignals)]));
+        await GenerateFeature(CreateList("MockList", componentWithSignals));
 
-        ((InMemoryTemplateWriter)GetService<ITemplateWriter>()).FilesToWrite
-            .Any(file => file.Path.EndsWith("-generated.module.ts", StringComparison.Ordinal))
-            .ShouldBe(moduleGenerated);
+        GeneratedFiles().Any(IsModuleFile).ShouldBe(moduleGenerated);
     }
 
-    private static ListComponentModel CreateList(bool? withSignals)
+    [Test]
+    public async Task ModuleOfAMixedFeatureDeclaresOnlyItsFormlyComponents()
+    {
+        var signalsList = CreateList("SignalsList", true);
+        var formlyList = CreateList("FormlyList", false);
+
+        await GenerateFeature(signalsList, formlyList);
+
+        var module = GeneratedModule();
+        module.ShouldContain(formlyList.AngularComponentName());
+        module.ShouldNotContain(signalsList.AngularComponentName());
+    }
+
+    [Test]
+    public async Task ModuleOfAMixedFeatureKeepsTheModulesRequiredByItsSignalsComponents()
+    {
+        var signalsList = CreateList("SignalsList", true, component => component.Feature().RequiresModules("ReportsSharedModule", "src/app/reports/reports-shared.module"));
+        var formlyList = CreateList("FormlyList", false);
+
+        await GenerateFeature(signalsList, formlyList);
+
+        GeneratedModule().ShouldContain("ReportsSharedModule");
+    }
+
+    private Task GenerateFeature(params IComponentModel[] components) =>
+        GetService<IModuleGenerator>().GenerateAsync(_options, new FeatureModule("Test", components));
+
+    private List<(string Path, string Contents)> GeneratedFiles() => ((InMemoryTemplateWriter)GetService<ITemplateWriter>()).FilesToWrite;
+
+    private string GeneratedModule() => GeneratedFiles().Single(IsModuleFile).Contents;
+
+    private static bool IsModuleFile((string Path, string Contents) file) => file.Path.EndsWith("-generated.module.ts", StringComparison.Ordinal);
+
+    private static ListComponentModel CreateList(string name, bool? withSignals, Action<ComponentInfoBuilder>? configureComponent = null)
     {
         var builder = new ListComponentBuilder<ListMock.Item>();
         if (withSignals.HasValue)
@@ -33,7 +65,8 @@ internal sealed class AngularModuleGeneratorFixture : CodeGenerationFixtureBase
             builder.WithSignals(withSignals.Value);
         }
 
-        builder.Component().HasName("MockList").BelongsToFeature("Test");
+        var component = builder.Component().HasName(name).BelongsToFeature("Test");
+        configureComponent?.Invoke(component);
         builder.Column(x => x.Name);
         return builder.Build();
     }
