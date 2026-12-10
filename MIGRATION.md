@@ -2,12 +2,12 @@
 
 This guide describes how to move an application from the **deprecated Formly output** (Angular v17+, `@ngx-formly`-based form components wrapped in NgModules) to the **signals output** (Angular v22+, standalone components built on plain Angular Material and reactive forms, with signal-based inputs/outputs).
 
-The Formly templates remain in the tool but are **frozen and deprecated**: they receive no new features and will be removed in a future major version.
+From codegen 22 the signals output is the default. The Formly templates remain in the tool but are **frozen and deprecated**: they receive no new features and will be removed in codegen 23.
 
 - [What changes at a glance](#what-changes-at-a-glance)
 - [Prerequisites](#prerequisites)
 - [Enabling signals generation](#enabling-signals-generation)
-- [Gradual migration and its limits](#gradual-migration-and-its-limits)
+- [Gradual migration](#gradual-migration)
 - [Configuration API changes (C#)](#configuration-api-changes-c)
 - [Generated component contract changes (TypeScript)](#generated-component-contract-changes-typescript)
 - [Validation](#validation)
@@ -26,17 +26,24 @@ The Formly templates remain in the tool but are **frozen and deprecated**: they 
 |---|---|---|
 | Angular version | v17+ | v22+ |
 | Form engine | `@ngx-formly/core` + `FormlyFieldConfig[]` built at runtime | Plain reactive forms: a typed `FormGroup` and Material markup generated at build time |
-| Component style | `standalone: false` classes declared in a generated `*-generated.module.ts` | Standalone components, `ChangeDetectionStrategy.OnPush`; **no module files are generated** |
+| Component style | `standalone: false` classes declared in a generated `*-generated.module.ts` | Standalone components, **no module files are generated** |
+| Change detection | `ChangeDetectionStrategy.Default` (check-always), stated explicitly so v22's new default does not silently change behavior | `ChangeDetectionStrategy.OnPush` |
 | Inputs/outputs | `@Input()` / `@Output()` | `input()` / `model()` / `output()` signals |
 | Runtime dependencies | `@ngx-formly/*`, `@enigmatry/entry-form` (field types, wrappers, `ENTRY_FIELD_TYPE_RESOLVER`) | Angular Material, `@enigmatry/entry-form` (expression dictionary types, `sortOptions`, `SelectConfiguration`, `ENTRY_ASYNC_VALIDATOR_RESOLVER`, `EntryFieldFormatDirective`) |
 | Validation messages | Formly global message registry, resolved at runtime | Generated `<mat-error>` blocks with messages resolved at generation time |
 | Custom field types | Registered in the app's Formly type registry by name | Rendered as a custom element; the providing component is imported via `.WithImport(...)` |
 
+### Change detection on Angular v22
+
+Angular v22 changed the meaning of an omitted `changeDetection`: a component that does not set it is now `OnPush` rather than check-always. The deprecated Formly form template therefore declares `changeDetection: ChangeDetectionStrategy.Default` explicitly, so upgrading a consuming app to v22 does not silently move its generated forms onto `OnPush`.
+
+`Default` is deprecated in v22 in favour of the new `Eager`, and the two are the same enum value. `Eager` does not exist before v22, so the Formly output keeps using `Default` to stay compilable on the v17–v21 range it supports. Do not "modernise" it to `Eager` — that would drop support for those versions. The signals output is unaffected: it has always declared `OnPush`.
+
 ## Prerequisites
 
-1. **Angular v22 or later** in the consuming application. The generated code uses the built-in control flow (`@if`/`@for`), signal inputs (`input()`, `model()`, `output()`), `toSignal`/`toObservable`, and standalone component imports.
-2. **Angular Material** must be installed; the generated components import `MatFormFieldModule`, `MatInputModule`, `MatSelectModule`, etc. as needed. If any form uses a `DateTimePickerFormControl`, `@mat-datetimepicker/core` is required as well.
-3. **`@enigmatry/entry-form`** at a version that exports:
+1. **Angular v22.1 or later** in the consuming application; the 22.x `@enigmatry/entry-components` and `@enigmatry/entry-form` packages peer-depend on `@angular/core ^22.1`. The generated code uses the built-in control flow (`@if`/`@for`), signal inputs (`input()`, `model()`, `output()`), `toSignal`/`toObservable`, and standalone component imports.
+2. **Angular Material** must be installed; the generated components import `MatFormFieldModule`, `MatInputModule`, `MatSelectModule`, etc. as needed. If any form uses a `DateTimePickerFormControl`, `@mat-datetimepicker/core` is required as well, together with `@angular/animations`: `@mat-datetimepicker/core` imports it without declaring it as a dependency, and Angular v22 projects no longer include it by default.
+3. **`@enigmatry/entry-components` 22.x** for lists (`EntryTableComponent` and `ENTRY_TABLE_CONFIGURATION` from `@enigmatry/entry-components/table`) and **`@enigmatry/entry-form` 22.x**, which exports:
    - `IFieldExpressionDictionary<T>`, `IFieldPropertyExpressionDictionary<T>` (also used by the Formly output),
    - `SelectConfiguration`, `sortOptions`,
    - `ENTRY_ASYNC_VALIDATOR_RESOLVER` (injection token; only needed when controls use `.WithValidators(...)`), and `provideEntryAsyncValidators` if you register the validators with it as shown under [Validation](#validation),
@@ -46,12 +53,15 @@ The Formly templates remain in the tool but are **frozen and deprecated**: they 
 
 ## Enabling signals generation
 
-Signals generation is opt-in via the CLI flag:
+Signals generation is the default. To keep generating through the deprecated Formly templates, pass `--signals false`:
 
 ```bash
-entry-codegen -sa <your-assembly>.dll -dd <destination> --signals
-# short form: -sig
+entry-codegen -sa <your-assembly>.dll -dd <destination>                  # signals output
+entry-codegen -sa <your-assembly>.dll -dd <destination> --signals false  # deprecated Formly output
+# short form: -sig false
 ```
+
+`--signals` without a value still means signals, so pipelines that already pass it keep working.
 
 The `--standalone-components` / `-stc` flag only affects the deprecated Formly module output and is ignored by the signals templates (signals components are always standalone).
 
@@ -69,16 +79,17 @@ public void Configure(FormComponentBuilder<UserModel> builder)
 
 The same method exists on `ListComponentBuilder<T>`. When set, the per-component value takes precedence over the CLI flag.
 
-## Gradual migration and its limits
+## Gradual migration
 
-The per-component override enables migrating one form at a time, but there is one structural caveat: **feature modules**.
+The per-component override lets a feature move to signals one component at a time.
 
-While the global `--signals` flag is off, the tool still generates a `<feature>-generated.module.ts` per feature, and that module lists *all* of the feature's generated components in `declarations`. A standalone (signals) component cannot be declared in an NgModule — Angular rejects it at compile time.
+The tool generates a `<feature>-generated.module.ts` for every feature that still has a component on the Formly templates. The module declares and exports only those components; the feature's signals components are standalone and are not part of it.
 
-Practical consequences:
-
-- Migrate **feature by feature**, not control by control. When you flip the components of a feature to signals, stop importing that feature's `*-generated.module.ts` and import the generated standalone components directly where they are used.
-- Once every feature is migrated, run the tool with `--signals` globally, remove the per-component `WithSignals()` calls, and delete all `*-generated.module.ts` files (the signals run no longer generates or overwrites them, so stale copies linger until deleted).
+- Either run the tool with `--signals false` and add `WithSignals()` to each migrated component, or run it with the default and pin the components not migrated yet with `WithSignals(false)`.
+- When a component moves to signals, it leaves the feature module: import the generated standalone component directly where it is used.
+- While a feature still has Formly components, regenerate the whole feature (`--feature <name>`, or no filter), not a single component with `--component`. The module is built only from the components in the run, so a `--component` run leaves it still declaring a migrated component, or drops the feature's other Formly components from it.
+- Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it.
+- Once every feature is migrated, drop `--signals false`, remove the per-component `WithSignals(...)` calls, and delete any remaining `*-generated.module.ts` files.
 
 ## Configuration API changes (C#)
 
@@ -278,7 +289,19 @@ CSS hooks are preserved: every field carries `entry-<property>-field entry-<cont
 
 ## List (table) components
 
-Lists never used Formly, so the migration is mechanical: the signals list component is standalone (imports `EntryTableComponent` from `@enigmatry/entry-components/table`), uses `input()`/`output()` signals and `OnPush`. All input and output names (`data`, `loading`, `pageChange`, `sortChange`, `rowClick`, ...) are unchanged, so parent templates typically migrate without edits — only the module registration changes (import the component directly).
+Lists never used Formly, so the migration is mechanical: the signals list component is standalone (imports `EntryTableComponent` from `@enigmatry/entry-components/table`), uses `input()`/`output()` signals and `OnPush`. All input and output names (`data`, `loading`, `pageChange`, `sortChange`, `selectionChange`, `rowClick`, ...) are unchanged, so parent templates typically migrate without edits — only the module registration changes (import the component directly). The differences:
+
+- **Custom cells need an import.** A column with `.WithCustomComponent(...)` also needs `.WithImport("<ComponentSymbol>", "<module-path>")`, so the standalone list can import the cell component (the Formly-era list relied on the feature module instead):
+
+  ```csharp
+  builder.Column(x => x.Status)
+      .WithCustomComponent("app-user-status-cell")
+      .WithImport("UserStatusCellComponent", "src/app/shared/user-status-cell.component");
+  ```
+
+  The imported symbol must be a standalone component. A cell component still declared in an NgModule (`standalone: false`) either becomes standalone, or `.WithImport(...)` names an NgModule that exports it. The cell component receives the row as `rowData` and the column as `columnDefinition` (the Formly-era list bound it as `colDef`), so rename that input on existing cell components.
+- **Unset inputs follow the app-wide table configuration.** `noResultText` and `rowFocusVisible` default to the values given to `provideEntryTableConfiguration(...)`, exactly as when `entry-table` is used directly.
+- **`selectionChange`** emits the selected rows whenever the selection changes, including when a parent's new `rowSelected` value changes it; feeding the emitted rows back into `[rowSelected]` does not emit again.
 
 ## Known limitations of the signals templates
 
@@ -289,6 +312,7 @@ These are validated at generation time where possible — the tool throws a desc
 | Nested arrays (an `ArrayFormControl` inside another array's item) | Generation error |
 | `AutocompleteFormControl` inside an array item | Generation error (per-row filter state cannot be generated) |
 | Custom/rich-text control without `.WithImport(...)` | Generation error |
+| List column with `.WithCustomComponent(...)` but without `.WithImport(...)` | Generation error |
 | A root select property named like an array-item select (`addressesCountry` next to `addresses[].country`) | Generation error (the generated members would collide) |
 | `fieldsHideExpressions` / `fieldsLabelExpressions` / `fieldsDisableExpressions` for array-item children | Supported with `'arrayProperty.childProperty'` keys; the expression receives the **row item** as its argument |
 | `fieldsPropertyExpressions` / `fieldsRequiredExpressions` for array-item children | Not supported (root-level controls only) |
@@ -299,21 +323,21 @@ These are validated at generation time where possible — the tool throws a desc
 
 ## Step-by-step checklist
 
-1. Upgrade the application to Angular v22+ and update `@enigmatry/entry-form` / `@enigmatry/entry-components` to matching versions.
-2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`.
+1. Upgrade the application to Angular v22.1+ and update `@enigmatry/entry-form` / `@enigmatry/entry-components` to 22.x.
+2. Update the codegen tool: `dotnet tool update enigmatry.codegeneration.console -g`. It generates signals output by default, so until every feature is migrated, run it with `--signals false` or pin the components not migrated yet with `WithSignals(false)` (see [Gradual migration](#gradual-migration)).
 3. In the configuration assembly:
-   - add `.WithImport(...)` to every `CustomFormControl` and `RichTextInputFormControl`;
+   - add `.WithImport(...)` to every `CustomFormControl` and `RichTextInputFormControl`, and to every list column with `.WithCustomComponent(...)`;
    - replace wrapper usage per the table above;
    - add `.WithReadonlyDisplay()` to forms that relied on `ENTRY_FIELD_TYPE_RESOLVER`;
    - optionally adopt the new names (`ControlTypes`, `RuleName`, ...).
 4. Provide the named async validators with `provideEntryAsyncValidators(...)` if any control uses `.WithValidators(...)`.
-5. Pick a feature, add `builder.WithSignals()` to its components, regenerate, and:
-   - stop importing the feature's `*-generated.module.ts`; import the generated standalone components directly;
+5. Pick a feature, switch its components to signals (add `builder.WithSignals()` when running with `--signals false`, or remove `WithSignals(false)`), regenerate, and:
+   - delete the feature's `*-generated.module.ts` and stop importing it; import the generated standalone components directly;
    - change dynamic select bindings from `[xOptions]="array"` to `[xCallback]="observable$"`;
    - remove any code that provided `ENTRY_FIELD_TYPE_RESOLVER` or registered Formly types/wrappers for this feature.
 6. Repeat per feature. When all features are migrated:
-   - switch the pipeline to `entry-codegen ... --signals` and delete the per-component `WithSignals()` calls;
-   - delete all `*-generated.module.ts` files;
+   - drop `--signals false` from the pipeline and delete the per-component `WithSignals(...)` calls;
+   - delete any remaining `*-generated.module.ts` files;
    - remove `@ngx-formly/*` from `package.json` and the Formly setup (root module config, global message registry, custom field types/wrappers).
 7. Regenerate everything once more and run your e2e/UI tests — the DOM structure inside forms changes (Material markup instead of `<formly-form>`), so selectors in tests may need updating.
 
@@ -322,10 +346,12 @@ These are validated at generation time where possible — the tool throws a desc
 | Symptom | Cause / fix |
 |---|---|
 | Generation fails: *"renders a custom element, but no import is configured"* | Add `.WithImport("<Symbol>", "<package>")` to the named control. |
+| Generation fails: *"renders the custom cell component ..., but no import is configured"* | Add `.WithImport("<Symbol>", "<module-path>")` to the named list column. |
+| Build fails: *"Cannot find package '@angular/animations'"* from `@mat-datetimepicker/core` | Install `@angular/animations` at the application's Angular version. |
 | Generation fails: *"Nested arrays are not supported"* / *"Autocomplete controls are not supported inside array items"* | Restructure the form — see [limitations](#known-limitations-of-the-signals-templates). |
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |
-| Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | A still-generated feature module declares a migrated component — migrate the whole feature and stop using its generated module. |
+| Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | The feature's `*-generated.module.ts` is out of date and still declares the component. While the feature has Formly components left, regenerate the whole feature with `--feature <name>`, not the component alone. Once none are left, the tool no longer writes the module: delete it and import the components directly. |
 | Dynamic select renders no options | The binding is now `[<prop>Callback]` and expects an `Observable<unknown[]>`, not an array. |
 | Async validator never runs | `ENTRY_ASYNC_VALIDATOR_RESOLVER` is not provided (the component skips async validators when the token is absent), or the validator's camelized name is missing from the `provideEntryAsyncValidators` map (a development-mode console warning names it). |
 | Custom control ignores readonly mode | The custom component must expose a `readonly` input; the disabled state also propagates, through a `FormValueControl`'s `disabled` input or a `ControlValueAccessor`'s `setDisabledState`. |

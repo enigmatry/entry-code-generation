@@ -37,18 +37,18 @@ import { Observable, of, switchMap } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MockEditGeneratedComponent {
-    protected readonly isReadonly = input<boolean>(false);
-    protected readonly model = model<IFormMock>({} as IFormMock);
-    protected readonly saveButtonText = input<string>('Save');
-    protected readonly cancelButtonText = input<string>('Cancel');
-    protected readonly saveButtonDisabled = input<boolean>(false);
-    protected readonly formButtonsTemplate = input<TemplateRef<unknown> | null | undefined>();
+    readonly isReadonly = input<boolean>(false);
+    readonly model = model<IFormMock>({} as IFormMock);
+    readonly saveButtonText = input<string>('Save');
+    readonly cancelButtonText = input<string>('Cancel');
+    readonly saveButtonDisabled = input<boolean>(false);
+    readonly formButtonsTemplate = input<TemplateRef<unknown> | null | undefined>();
 
-    protected readonly fieldsHideExpressions = input<IFieldExpressionDictionary<IFormMock> | undefined>();
-    protected readonly fieldsLabelExpressions = input<IFieldPropertyExpressionDictionary<IFormMock> | undefined>();
-    protected readonly fieldsPropertyExpressions = input<IFieldPropertyExpressionDictionary<IFormMock> | undefined>();
-    protected readonly fieldsDisableExpressions = input<IFieldExpressionDictionary<IFormMock> | undefined>();
-    protected readonly fieldsRequiredExpressions = input<IFieldExpressionDictionary<IFormMock> | undefined>();
+    readonly fieldsHideExpressions = input<IFieldExpressionDictionary<IFormMock> | undefined>();
+    readonly fieldsLabelExpressions = input<IFieldPropertyExpressionDictionary<IFormMock> | undefined>();
+    readonly fieldsPropertyExpressions = input<IFieldPropertyExpressionDictionary<IFormMock> | undefined>();
+    readonly fieldsDisableExpressions = input<IFieldExpressionDictionary<IFormMock> | undefined>();
+    readonly fieldsRequiredExpressions = input<IFieldExpressionDictionary<IFormMock> | undefined>();
 
     private readonly defaultLabels: Record<string, string> = {
         id: $localize `:@@test.mock-edit.id.label:Id`,
@@ -87,43 +87,43 @@ export class MockEditGeneratedComponent {
     };
 
     private readonly formStatusRawOptions = signal([{ value: null, displayName: $localize `:@@empty-option.none:None` }, { value: 0, displayName: $localize `:@@enum.enum-mock.first:First` }, { value: 1, displayName: $localize `:@@enum.enum-mock.second:Second` }, { value: 2, displayName: $localize `:@@enum.enum-mock.third:Third` }]);
-    protected readonly formStatusOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: 'displayName' });
+    readonly formStatusOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: 'displayName' });
     protected readonly formStatusOptions = computed(() => {
         const configuration = this.formStatusOptionsConfiguration();
         const options = sortOptions(this.formStatusRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
         return options.map(option => ({ value: option[configuration.valueProperty ?? 'value'], displayName: option[configuration.labelProperty ?? 'displayName'] }));
     });
     private readonly mockRadioRawOptions = signal([{ value: 0, displayName: `First` }, { value: 1, displayName: `Second` }, { value: 2, displayName: `Third` }]);
-    protected readonly mockRadioOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
+    readonly mockRadioOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
     protected readonly mockRadioOptions = computed(() => {
         const configuration = this.mockRadioOptionsConfiguration();
         const options = sortOptions(this.mockRadioRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
         return options.map(option => ({ value: option[configuration.valueProperty ?? 'value'], displayName: option[configuration.labelProperty ?? 'displayName'] }));
     });
     private readonly mockBoolSelectRawOptions = signal([{ value: true, displayName: $localize `:@@true-label:This is true` }, { value: false, displayName: $localize `:@@false-label:This is false` }]);
-    protected readonly mockBoolSelectOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
+    readonly mockBoolSelectOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
     protected readonly mockBoolSelectOptions = computed(() => {
         const configuration = this.mockBoolSelectOptionsConfiguration();
         const options = sortOptions(this.mockBoolSelectRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
         return options.map(option => ({ value: option[configuration.valueProperty ?? 'value'], displayName: option[configuration.labelProperty ?? 'displayName'] }));
     });
     private readonly mockMultiCheckboxRawOptions = signal([{ value: 0, displayName: $localize `:@@enum.enum-mock.first:First` }, { value: 1, displayName: $localize `:@@enum.enum-mock.second:Second` }, { value: 2, displayName: $localize `:@@enum.enum-mock.third:Third` }]);
-    protected readonly mockMultiCheckboxOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
+    readonly mockMultiCheckboxOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
     protected readonly mockMultiCheckboxOptions = computed(() => {
         const configuration = this.mockMultiCheckboxOptionsConfiguration();
         const options = sortOptions(this.mockMultiCheckboxRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
         return options.map(option => ({ value: option[configuration.valueProperty ?? 'value'], displayName: option[configuration.labelProperty ?? 'displayName'] }));
     });
     private readonly multiCheckboxWithStringIdsRawOptions = signal([{ value: 'value_1', displayName: $localize `:@@translation_Id_1:Label 1`, group: $localize `:@@group.multi-checkbox-with-string-ids:Group A` }, { value: -9, displayName: $localize `:@@translation_Id_3:Label 3`, group: $localize `:@@group.multi-checkbox-with-string-ids:Group A` }, { value: 1234567, displayName: $localize `:@@translation_Id_4:Label 4` }, { value: 2, displayName: $localize `:@@translation_Id_5:Label 5` }, { value: null, displayName: $localize `:@@translation_Id_6:Label 6` }]);
-    protected readonly multiCheckboxWithStringIdsOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
+    readonly multiCheckboxWithStringIdsOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
     protected readonly multiCheckboxWithStringIdsOptions = computed(() => {
         const configuration = this.multiCheckboxWithStringIdsOptionsConfiguration();
         const options = sortOptions(this.multiCheckboxWithStringIdsRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
         return options.map(option => ({ value: option[configuration.valueProperty ?? 'value'], displayName: option[configuration.labelProperty ?? 'displayName'] }));
     });
-    protected readonly categoryIdCallback = input<Observable<unknown[]> | null>(null);
+    readonly categoryIdCallback = input<Observable<unknown[]> | null>(null);
     private readonly categoryIdRawOptions = toSignal(toObservable(this.categoryIdCallback).pipe(switchMap(callback => callback ?? of([]))), { initialValue: [] });
-    protected readonly categoryIdOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'id', labelProperty: 'categoryName', sortProperty: 'categoryName', groupProperty: 'categoryGroup' });
+    readonly categoryIdOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'id', labelProperty: 'categoryName', sortProperty: 'categoryName', groupProperty: 'categoryGroup' });
     protected readonly categoryIdOptions = computed(() => {
         const configuration = this.categoryIdOptionsConfiguration();
         const options = sortOptions(this.categoryIdRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId, configuration.groupProperty) as Record<string, unknown>[];
@@ -142,9 +142,9 @@ export class MockEditGeneratedComponent {
         });
         return groups;
     });
-    protected readonly typesCallback = input<Observable<unknown[]> | null>(null);
+    readonly typesCallback = input<Observable<unknown[]> | null>(null);
     private readonly typesRawOptions = toSignal(toObservable(this.typesCallback).pipe(switchMap(callback => callback ?? of([]))), { initialValue: [] });
-    protected readonly typesOptionsConfiguration = input<SelectConfiguration>({ groupProperty: 'typeGroup' });
+    readonly typesOptionsConfiguration = input<SelectConfiguration>({ groupProperty: 'typeGroup' });
     protected readonly typesOptions = computed(() => {
         const configuration = this.typesOptionsConfiguration();
         const options = sortOptions(this.typesRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId, configuration.groupProperty) as Record<string, unknown>[];
@@ -164,7 +164,7 @@ export class MockEditGeneratedComponent {
         return groups;
     });
     private readonly regionRawOptions = signal([{ value: 'EU', displayName: $localize `:@@region.europe:Europe`, group: $localize `:@@region.group.emea:EMEA` }, { value: 'NA', displayName: $localize `:@@region.na:North America`, group: $localize `:@@region.group.americas:Americas` }, { value: 'AP', displayName: $localize `:@@region.ap:Asia Pacific` }]);
-    protected readonly regionOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
+    readonly regionOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
     protected readonly regionOptions = computed(() => {
         const configuration = this.regionOptionsConfiguration();
         const options = sortOptions(this.regionRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
@@ -173,16 +173,16 @@ export class MockEditGeneratedComponent {
     protected readonly displayRegion = (value: unknown): string =>
         (this.regionOptions().find(option => option.value === value)?.displayName as string) ?? '';
     private readonly addressesCountryRawOptions = signal([{ value: 'NL', displayName: $localize `:@@country.nl:Netherlands` }, { value: 'RS', displayName: $localize `:@@country.rs:Serbia` }]);
-    protected readonly addressesCountryOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
+    readonly addressesCountryOptionsConfiguration = input<SelectConfiguration>({ valueProperty: 'value', labelProperty: 'displayName', sortProperty: '' });
     protected readonly addressesCountryOptions = computed(() => {
         const configuration = this.addressesCountryOptionsConfiguration();
         const options = sortOptions(this.addressesCountryRawOptions() as Record<string, unknown>[], configuration.valueProperty ?? 'value', configuration.sortProperty ?? '', this.localeId) as Record<string, unknown>[];
         return options.map(option => ({ value: option[configuration.valueProperty ?? 'value'], displayName: option[configuration.labelProperty ?? 'displayName'] }));
     });
 
-    protected readonly save = output<IFormMock>();
-    protected readonly cancel = output<void>();
-    protected readonly buttonClick = output<string>();
+    readonly save = output<IFormMock>();
+    readonly cancel = output<void>();
+    readonly buttonClick = output<string>();
 
     private readonly localeId = inject<string>(LOCALE_ID);
     private readonly asyncValidatorResolver = inject(ENTRY_ASYNC_VALIDATOR_RESOLVER, { optional: true });

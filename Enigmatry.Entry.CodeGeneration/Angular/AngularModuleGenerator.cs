@@ -22,12 +22,13 @@ public class AngularModuleGenerator(IComponentGenerator componentGenerator, ITem
             await componentGenerator.GenerateAsync(options, directory, component);
         }
 
-        foreach (var templateInfo in angularSettings.GetModuleTemplates(options.WithSignals))
+        var formlyModule = new FeatureModule(module.Name, module.Components.Where(component => !component.UsesSignals(options)), module.Imports);
+        foreach (var templateInfo in angularSettings.GetModuleTemplates(!formlyModule.Components.Any()))
         {
             var fileName = templateInfo.FileNamingPattern.FormatWith(module.Name.Kebaberize());
             var filePath = Path.Combine(directory, fileName);
 
-            await templateRenderer.RenderAndSaveToFileAsync(templateInfo.TemplatePath, module, filePath);
+            await templateRenderer.RenderAndSaveToFileAsync(templateInfo.TemplatePath, formlyModule, filePath);
 
             logger.LogInformation("  {FileName} generated", fileName);
         }

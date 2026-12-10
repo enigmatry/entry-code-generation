@@ -51,24 +51,24 @@ import { @Html.Raw(entryFormImports) } from '@@enigmatry/entry-form';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class @Model.AngularComponentName() {
-    protected readonly isReadonly = input@(Html.Raw("<boolean>"))(false);
-    protected readonly model = model@(Html.Raw($"<I{Model.ComponentInfo.ModelType}>"))({} as I@(Model.ComponentInfo.ModelType));
-    protected readonly saveButtonText = input@(Html.Raw("<string>"))('Save');
-    protected readonly cancelButtonText = input@(Html.Raw("<string>"))('Cancel');
-    protected readonly saveButtonDisabled = input@(Html.Raw("<boolean>"))(false);
-    protected readonly formButtonsTemplate = input@(Html.Raw("<TemplateRef<unknown> | null | undefined>"))();
+    readonly isReadonly = input@(Html.Raw("<boolean>"))(false);
+    readonly model = model@(Html.Raw($"<I{Model.ComponentInfo.ModelType}>"))({} as I@(Model.ComponentInfo.ModelType));
+    readonly saveButtonText = input@(Html.Raw("<string>"))('Save');
+    readonly cancelButtonText = input@(Html.Raw("<string>"))('Cancel');
+    readonly saveButtonDisabled = input@(Html.Raw("<boolean>"))(false);
+    readonly formButtonsTemplate = input@(Html.Raw("<TemplateRef<unknown> | null | undefined>"))();
 
-    protected readonly fieldsHideExpressions = input@(Html.Raw($"<IFieldExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
-    protected readonly fieldsLabelExpressions = input@(Html.Raw($"<IFieldPropertyExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
-    protected readonly fieldsPropertyExpressions = input@(Html.Raw($"<IFieldPropertyExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
-    protected readonly fieldsDisableExpressions = input@(Html.Raw($"<IFieldExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
-    protected readonly fieldsRequiredExpressions = input@(Html.Raw($"<IFieldExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
+    readonly fieldsHideExpressions = input@(Html.Raw($"<IFieldExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
+    readonly fieldsLabelExpressions = input@(Html.Raw($"<IFieldPropertyExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
+    readonly fieldsPropertyExpressions = input@(Html.Raw($"<IFieldPropertyExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
+    readonly fieldsDisableExpressions = input@(Html.Raw($"<IFieldExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
+    readonly fieldsRequiredExpressions = input@(Html.Raw($"<IFieldExpressionDictionary<I{Model.ComponentInfo.ModelType}> | undefined>"))();
 
 @Html.DefaultLabelDeclarations(Model, Options.EnableI18N)
 @Html.AllSelectInputDeclarations(Model, Options.EnableI18N)
-    protected readonly save = output@(Html.Raw($"<I{Model.ComponentInfo.ModelType}>"))();
-    protected readonly cancel = output@(Html.Raw("<void>"))();
-    protected readonly buttonClick = output@(Html.Raw("<string>"))();
+    readonly save = output@(Html.Raw($"<I{Model.ComponentInfo.ModelType}>"))();
+    readonly cancel = output@(Html.Raw("<void>"))();
+    readonly buttonClick = output@(Html.Raw("<string>"))();
 
     private readonly localeId = inject@(Html.Raw("<string>"))(LOCALE_ID);
 @if (Model.HasAnyAsyncValidators())

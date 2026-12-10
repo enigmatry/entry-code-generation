@@ -12,4 +12,6 @@ public static class ComponentModelExtensions
     public static string AngularComponentFileName(this IComponentModel component) => $"{component.ComponentInfo.Name.Kebaberize()}-generated.component";
 
     public static string AngularComponentSelector(this IComponentModel component, string prefix) => $"{prefix}-{component.ComponentInfo.Name.Kebaberize()}".ToLower();
+
+    public static bool UsesSignals(this IComponentModel component, CodeGeneratorOptions options) => component.WithSignals ?? options.WithSignals;
 }

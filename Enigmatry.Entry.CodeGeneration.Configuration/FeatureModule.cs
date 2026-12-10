@@ -26,6 +26,13 @@ public class FeatureModule : IFeatureModule
         Imports = Components.SelectMany(c => c.ComponentInfo.Feature.Imports).ToList();
     }
 
+    public FeatureModule(string name, IEnumerable<IComponentModel> components, IEnumerable<ModuleImport> imports)
+    {
+        Name = name;
+        Components = components.ToList();
+        Imports = imports.ToList();
+    }
+
     public FeatureModule(IGrouping<string, IComponentModel> components)
         : this(components.Key, components)
     {

@@ -63,7 +63,7 @@ internal class Program
             new Option<bool>(["--enable-i18n", "-i"], "Enable i18n"),
             new Option<bool>(["--standalone-components", "-stc"], "With support for standalone components"),
             // No single-char alias: "-s" would make the parser bundle "-sa"/"-stc" as "-s a"/"-s tc".
-            new Option<bool>(["--signals", "-sig"], "With support for signals")
+            new Option<bool>(["--signals", "-sig"], () => true, "Generate signals-based standalone components (default); --signals false generates the deprecated Formly output")
         };
         rootCommand.Handler = CommandHandler.Create(RootCommandHandler);
         return rootCommand;
@@ -79,7 +79,7 @@ internal class Program
         string validatorsPath = "src/app/shared/validators/custom-validators",
         bool enableI18N = false,
         bool standaloneComponents = false,
-        bool signals = false)
+        bool signals = true)
     {
         _sourceAssembly = sourceAssembly;
         _destinationDirectory = destinationDirectory;
