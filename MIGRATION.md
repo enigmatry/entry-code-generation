@@ -87,6 +87,7 @@ The tool generates a `<feature>-generated.module.ts` for every feature that stil
 
 - Either run the tool with `--signals false` and add `WithSignals()` to each migrated component, or run it with the default and pin the components not migrated yet with `WithSignals(false)`.
 - When a component moves to signals, it leaves the feature module: import the generated standalone component directly where it is used.
+- While a feature still has Formly components, regenerate the whole feature (`--feature <name>`, or no filter), not a single component with `--component`. The module is built only from the components in the run, so a `--component` run leaves it still declaring a migrated component, or drops the feature's other Formly components from it.
 - Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it.
 - Once every feature is migrated, drop `--signals false`, remove the per-component `WithSignals(...)` calls, and delete any remaining `*-generated.module.ts` files.
 
@@ -350,7 +351,7 @@ These are validated at generation time where possible — the tool throws a desc
 | Generation fails: *"Nested arrays are not supported"* / *"Autocomplete controls are not supported inside array items"* | Restructure the form — see [limitations](#known-limitations-of-the-signals-templates). |
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |
-| Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | A `*-generated.module.ts` from an earlier run still declares the component: once all of a feature's components use signals, the tool no longer overwrites its module. Delete the module and import the components directly. |
+| Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | The feature's `*-generated.module.ts` is out of date and still declares the component. While the feature has Formly components left, regenerate the whole feature with `--feature <name>`, not the component alone. Once none are left, the tool no longer writes the module: delete it and import the components directly. |
 | Dynamic select renders no options | The binding is now `[<prop>Callback]` and expects an `Observable<unknown[]>`, not an array. |
 | Async validator never runs | `ENTRY_ASYNC_VALIDATOR_RESOLVER` is not provided (the component skips async validators when the token is absent), or the validator's camelized name is missing from the `provideEntryAsyncValidators` map (a development-mode console warning names it). |
 | Custom control ignores readonly mode | The custom component must expose a `readonly` input; the disabled state also propagates, through a `FormValueControl`'s `disabled` input or a `ControlValueAccessor`'s `setDisabledState`. |
