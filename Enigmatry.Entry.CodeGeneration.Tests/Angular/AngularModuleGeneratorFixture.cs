@@ -11,6 +11,8 @@ namespace Enigmatry.Entry.CodeGeneration.Tests.Angular;
 
 internal sealed class AngularModuleGeneratorFixture : CodeGenerationFixtureBase
 {
+    private string? _outputDirectory;
+
     [TestCase(true, null, false)]
     [TestCase(true, false, true)]
     [TestCase(false, null, true)]
@@ -47,6 +49,68 @@ internal sealed class AngularModuleGeneratorFixture : CodeGenerationFixtureBase
 
         GeneratedModule().ShouldContain("ReportsSharedModule");
     }
+
+    [Test]
+    public async Task LeftoverModuleOfAFeatureWithoutFormlyComponentsIsReported()
+    {
+        var moduleFilePath = CreateLeftoverModuleFile();
+        var logger = new RecordingLogger<AngularModuleGenerator>();
+
+        await CreateGenerator(logger).GenerateAsync(_options, new FeatureModule("Test", [CreateList("MockList", true)]));
+
+        var warning = logger.Warnings.ShouldHaveSingleItem();
+        warning.ShouldContain(moduleFilePath);
+        warning.ShouldContain("Delete it");
+    }
+
+    [Test]
+    public async Task LeftoverModuleIsNotReportedWhenGeneratingASingleComponent()
+    {
+        CreateLeftoverModuleFile();
+        _options.Component = "MockList";
+        var logger = new RecordingLogger<AngularModuleGenerator>();
+
+        await CreateGenerator(logger).GenerateAsync(_options, new FeatureModule("Test", [CreateList("MockList", true)]));
+
+        logger.Warnings.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task FeatureWithFormlyComponentsWarnsAboutTheDeprecation()
+    {
+        var logger = new RecordingLogger<AngularModuleGenerator>();
+
+        await CreateGenerator(logger).GenerateAsync(_options, new FeatureModule("Test", [CreateList("FormlyList", false), CreateList("SignalsList", true)]));
+
+        var warning = logger.Warnings.ShouldHaveSingleItem();
+        warning.ShouldContain("FormlyList");
+        warning.ShouldNotContain("SignalsList");
+        warning.ShouldContain("codegen 23");
+    }
+
+    [TearDown]
+    public void DeleteOutputDirectory()
+    {
+        if (_outputDirectory != null)
+        {
+            Directory.Delete(_outputDirectory, true);
+            _outputDirectory = null;
+        }
+    }
+
+    private string CreateLeftoverModuleFile()
+    {
+        _outputDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        _options.OutputDirectory = _outputDirectory;
+
+        var moduleFilePath = Path.Combine(_outputDirectory, "test", "generated", "test-generated.module.ts");
+        Directory.CreateDirectory(Path.GetDirectoryName(moduleFilePath)!);
+        File.WriteAllText(moduleFilePath, String.Empty);
+        return moduleFilePath;
+    }
+
+    private AngularModuleGenerator CreateGenerator(RecordingLogger<AngularModuleGenerator> logger) =>
+        new(GetService<IComponentGenerator>(), GetService<ITemplateRenderer>(), GetService<AngularSettings>(), logger);
 
     private Task GenerateFeature(params IComponentModel[] components) =>
         GetService<IModuleGenerator>().GenerateAsync(_options, new FeatureModule("Test", components));

@@ -88,7 +88,8 @@ The tool generates a `<feature>-generated.module.ts` for every feature that stil
 - Either run the tool with `--signals false` and add `WithSignals()` to each migrated component, or run it with the default and pin the components not migrated yet with `WithSignals(false)`.
 - When a component moves to signals, it leaves the feature module: import the generated standalone component directly where it is used.
 - While a feature still has Formly components, regenerate the whole feature (`--feature <name>`, or no filter), not a single component with `--component`. The module is built only from the components in the run, so a `--component` run leaves it still declaring a migrated component, or drops the feature's other Formly components from it.
-- Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it.
+- Once all of a feature's components use signals, its `*-generated.module.ts` is no longer generated or overwritten: delete it. A run of the whole feature warns while the file is still there.
+- Every run warns about the features that still generate components through the Formly templates.
 - Once every feature is migrated, drop `--signals false`, remove the per-component `WithSignals(...)` calls, and delete any remaining `*-generated.module.ts` files.
 
 ## Configuration API changes (C#)
@@ -353,6 +354,8 @@ These are validated at generation time where possible. Before writing any file, 
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
 | Generation fails: *"is imported from more than one path"* | Two controls or columns of the named component import the same symbol from different paths — point them at the same module. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |
+| Generation warns: *"is no longer generated because every component of feature ... uses the signals output"* | The feature's `*-generated.module.ts` is left over from the Formly output. Delete it and import the generated standalone components directly. |
+| Generation warns: *"still generates ... through the deprecated Formly templates"* | The named components still use the Formly output, which codegen 23 removes. Migrate them when you can. |
 | Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | The feature's `*-generated.module.ts` is out of date and still declares the component. While the feature has Formly components left, regenerate the whole feature with `--feature <name>`, not the component alone. Once none are left, the tool no longer writes the module: delete it and import the components directly. |
 | Dynamic select renders no options | The binding is now `[<prop>Callback]` and expects an `Observable<unknown[]>`, not an array. |
 | Async validator never runs | `ENTRY_ASYNC_VALIDATOR_RESOLVER` is not provided (the component skips async validators when the token is absent), or the validator's camelized name is missing from the `provideEntryAsyncValidators` map (a development-mode console warning names it). |
