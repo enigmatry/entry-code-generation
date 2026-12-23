@@ -23,7 +23,7 @@ import { map, throttleTime } from 'rxjs/operators';
     standalone: false,
     selector: 'app-g-mock-edit',
     templateUrl: './mock-edit-generated.component.html',
-    changeDetection: ChangeDetectionStrategy.Default
+    changeDetection: ChangeDetectionStrategy.Eager
     })
     export class MockEditGeneratedComponent implements OnInit, OnDestroy {
 

@@ -86,4 +86,4 @@ protected onSubmit(): void { ... }
 - Do not use constructor injection — use `inject()`.
 - Do not make lifecycle hooks `async`.
 - Do not use regular method syntax for non-lifecycle methods — use readonly arrow properties.
-- Do not use `ChangeDetectionStrategy.Default` — always use `OnPush`.
+- Do not use `ChangeDetectionStrategy.Eager` (or its deprecated alias `Default`) — always use `OnPush`.

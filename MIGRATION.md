@@ -1,6 +1,6 @@
 # Migrating from Formly-based code generation to signals-based code generation
 
-This guide describes how to move an application from the **deprecated Formly output** (Angular v17+, `@ngx-formly`-based form components wrapped in NgModules) to the **signals output** (Angular v22+, standalone components built on plain Angular Material and reactive forms, with signal-based inputs/outputs).
+This guide describes how to move an application from the **deprecated Formly output** (`@ngx-formly`-based form components wrapped in NgModules) to the **signals output** (standalone components built on plain Angular Material and reactive forms, with signal-based inputs/outputs). Codegen 22 generates both for Angular 22 only; see the [version compatibility](readme.md#version-compatibility) table.
 
 From codegen 22 the signals output is the default. The Formly templates remain in the tool but are **frozen and deprecated**: they receive no new features and will be removed in codegen 23.
 
@@ -24,10 +24,9 @@ From codegen 22 the signals output is the default. The Formly templates remain i
 
 | | Formly output (deprecated) | Signals output |
 |---|---|---|
-| Angular version | v17+ | v22+ |
 | Form engine | `@ngx-formly/core` + `FormlyFieldConfig[]` built at runtime | Plain reactive forms: a typed `FormGroup` and Material markup generated at build time |
 | Component style | `standalone: false` classes declared in a generated `*-generated.module.ts` | Standalone components, **no module files are generated** |
-| Change detection | `ChangeDetectionStrategy.Default` (check-always), stated explicitly so v22's new default does not silently change behavior | `ChangeDetectionStrategy.OnPush` |
+| Change detection | `ChangeDetectionStrategy.Eager` (check-always), stated explicitly so v22's new default does not silently change behavior | `ChangeDetectionStrategy.OnPush` |
 | Inputs/outputs | `@Input()` / `@Output()` | `input()` / `model()` / `output()` signals |
 | Runtime dependencies | `@ngx-formly/*`, `@enigmatry/entry-form` (field types, wrappers, `ENTRY_FIELD_TYPE_RESOLVER`) | Angular Material, `@enigmatry/entry-form` (expression dictionary types, `sortOptions`, `SelectConfiguration`, `ENTRY_ASYNC_VALIDATOR_RESOLVER`, `EntryFieldFormatDirective`) |
 | Validation messages | Formly global message registry, resolved at runtime | Generated `<mat-error>` blocks with messages resolved at generation time |
@@ -35,9 +34,9 @@ From codegen 22 the signals output is the default. The Formly templates remain i
 
 ### Change detection on Angular v22
 
-Angular v22 changed the meaning of an omitted `changeDetection`: a component that does not set it is now `OnPush` rather than check-always. The deprecated Formly form template therefore declares `changeDetection: ChangeDetectionStrategy.Default` explicitly, so upgrading a consuming app to v22 does not silently move its generated forms onto `OnPush`.
+Angular v22 changed the meaning of an omitted `changeDetection`: a component that does not set it is now `OnPush` rather than check-always. The deprecated Formly form template therefore declares `changeDetection: ChangeDetectionStrategy.Eager` explicitly, so upgrading a consuming app to v22 does not silently move its generated forms onto `OnPush`.
 
-`Default` is deprecated in v22 in favour of the new `Eager`, and the two are the same enum value. `Eager` does not exist before v22, so the Formly output keeps using `Default` to stay compilable on the v17–v21 range it supports. Do not "modernise" it to `Eager` — that would drop support for those versions. The signals output is unaffected: it has always declared `OnPush`.
+`Eager` is v22's name for the check-always strategy previously called `Default`, which v22 deprecates; the two are the same enum value. The signals output is unaffected: it has always declared `OnPush`.
 
 ## Prerequisites
 

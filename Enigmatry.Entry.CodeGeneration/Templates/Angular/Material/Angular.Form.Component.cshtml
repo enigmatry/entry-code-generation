@@ -213,13 +213,12 @@ import { map, throttleTime } from 'rxjs/operators';
     }
 }
 
-@* Angular v22 made OnPush the default for an undefined changeDetection. Default is the same enum
-   value as v22's Eager but also exists in v17-v21, which this deprecated output still supports. *@
+@* Angular v22 defaults an omitted changeDetection to OnPush; Eager keeps the check-always behaviour this form had before v22. *@
     @@Component({
     standalone: false,
     selector: '@Model.AngularComponentSelector(Options.GeneratedComponentPrefix)',
     templateUrl: './@(Model.AngularComponentFileName()).html',
-    changeDetection: ChangeDetectionStrategy.Default
+    changeDetection: ChangeDetectionStrategy.Eager
     })
     export class @Model.AngularComponentName() implements OnInit, OnDestroy {
 
