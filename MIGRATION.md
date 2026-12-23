@@ -305,7 +305,7 @@ Lists never used Formly, so the migration is mechanical: the signals list compon
 
 ## Known limitations of the signals templates
 
-These are validated at generation time where possible — the tool throws a descriptive error instead of emitting broken TypeScript:
+These are validated at generation time where possible. Before writing any file, the tool checks every component it is about to generate through the signals templates and reports all errors at once, instead of emitting broken TypeScript:
 
 | Limitation | Behavior |
 |---|---|
@@ -313,6 +313,7 @@ These are validated at generation time where possible — the tool throws a desc
 | `AutocompleteFormControl` inside an array item | Generation error (per-row filter state cannot be generated) |
 | Custom/rich-text control without `.WithImport(...)` | Generation error |
 | List column with `.WithCustomComponent(...)` but without `.WithImport(...)` | Generation error |
+| One symbol imported from two different paths within a component (`.WithImport("CellComponent", "a")` and `.WithImport("CellComponent", "b")`) | Generation error |
 | A root select property named like an array-item select (`addressesCountry` next to `addresses[].country`) | Generation error (the generated members would collide) |
 | `fieldsHideExpressions` / `fieldsLabelExpressions` / `fieldsDisableExpressions` for array-item children | Supported with `'arrayProperty.childProperty'` keys; the expression receives the **row item** as its argument |
 | `fieldsPropertyExpressions` / `fieldsRequiredExpressions` for array-item children | Not supported (root-level controls only) |
@@ -350,6 +351,7 @@ These are validated at generation time where possible — the tool throws a desc
 | Build fails: *"Cannot find package '@angular/animations'"* from `@mat-datetimepicker/core` | Install `@angular/animations` at the application's Angular version. |
 | Generation fails: *"Nested arrays are not supported"* / *"Autocomplete controls are not supported inside array items"* | Restructure the form — see [limitations](#known-limitations-of-the-signals-templates). |
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
+| Generation fails: *"is imported from more than one path"* | Two controls or columns of the named component import the same symbol from different paths — point them at the same module. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |
 | Angular compile error: *"Component X is standalone, and cannot be declared in an NgModule"* | The feature's `*-generated.module.ts` is out of date and still declares the component. While the feature has Formly components left, regenerate the whole feature with `--feature <name>`, not the component alone. Once none are left, the tool no longer writes the module: delete it and import the components directly. |
 | Dynamic select renders no options | The binding is now `[<prop>Callback]` and expects an `Observable<unknown[]>`, not an array. |

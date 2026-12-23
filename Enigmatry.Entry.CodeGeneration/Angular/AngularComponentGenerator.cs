@@ -29,21 +29,7 @@ public class AngularComponentGenerator : IComponentGenerator
     {
         var componentDirectory = Path.Combine(outputDir, component.AngularComponentDirectory());
 
-        var useSignals = component.UsesSignals(options);
-        if (useSignals && component is FormComponentModel formComponent)
-        {
-            foreach (var warning in SignalsFormComponentValidator.Validate(formComponent))
-            {
-                _logger.LogWarning("{ValidationWarning}", warning);
-            }
-        }
-
-        if (useSignals && component is ListComponentModel listComponent)
-        {
-            SignalsListComponentValidator.Validate(listComponent);
-        }
-
-        foreach (var templateInfo in _angularSettings.GetComponentTemplates(useSignals))
+        foreach (var templateInfo in _angularSettings.GetComponentTemplates(component.UsesSignals(options)))
         {
             var templatePath = templateInfo.TemplatePath.FormatWith(GetTemplateNameFor(component));
 

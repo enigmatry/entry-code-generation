@@ -10,16 +10,20 @@ namespace Enigmatry.Entry.CodeGeneration.Tests.Angular;
 internal sealed class SignalsListComponentValidatorFixture
 {
     [Test]
-    public void CustomCellComponentWithoutImportThrows()
+    public void EveryCustomCellComponentWithoutImportIsReported()
     {
         var builder = CreateBuilder();
-        builder.Column(x => x.Name).WithCustomComponent("custom-cell");
+        builder.Column(x => x.Name).WithCustomComponent("name-cell");
+        builder.Column(x => x.Date).WithCustomComponent("date-cell");
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsListComponentValidator.Validate(builder.Build()));
+        var errors = SignalsListComponentValidator.FindErrors(builder.Build());
 
-        exception.Message.ShouldContain("name");
-        exception.Message.ShouldContain("custom-cell");
-        exception.Message.ShouldContain("WithImport");
+        errors.Count.ShouldBe(2);
+        errors[0].ShouldContain("'name'");
+        errors[0].ShouldContain("name-cell");
+        errors[0].ShouldContain("WithImport");
+        errors[1].ShouldContain("'date'");
+        errors[1].ShouldContain("date-cell");
     }
 
     [Test]
@@ -30,7 +34,31 @@ internal sealed class SignalsListComponentValidatorFixture
             .WithCustomComponent("custom-cell")
             .WithImport("CustomCellComponent", "src/app/shared/custom-cell.component");
 
-        Should.NotThrow(() => SignalsListComponentValidator.Validate(builder.Build()));
+        SignalsListComponentValidator.FindErrors(builder.Build()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public void SymbolImportedFromTwoPathsIsReported()
+    {
+        var builder = CreateBuilder();
+        builder.Column(x => x.Name).WithCustomComponent("custom-cell").WithImport("CustomCellComponent", "src/app/shared/custom-cell.component");
+        builder.Column(x => x.Date).WithCustomComponent("custom-cell").WithImport("CustomCellComponent", "src/app/other/custom-cell.component");
+
+        var error = SignalsListComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+
+        error.ShouldContain("'CustomCellComponent'");
+        error.ShouldContain("'src/app/shared/custom-cell.component'");
+        error.ShouldContain("'src/app/other/custom-cell.component'");
+    }
+
+    [Test]
+    public void SymbolImportedFromOnePathByTwoColumnsPasses()
+    {
+        var builder = CreateBuilder();
+        builder.Column(x => x.Name).WithCustomComponent("custom-cell").WithImport("CustomCellComponent", "src/app/shared/custom-cell.component");
+        builder.Column(x => x.Date).WithCustomComponent("custom-cell").WithImport("CustomCellComponent", "src/app/shared/custom-cell.component");
+
+        SignalsListComponentValidator.FindErrors(builder.Build()).ShouldBeEmpty();
     }
 
     private static ListComponentBuilder<ListMock.Item> CreateBuilder()

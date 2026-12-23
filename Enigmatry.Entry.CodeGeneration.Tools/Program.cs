@@ -142,6 +142,7 @@ internal class Program
                 services.AddSingleton(options);
                 services.AddSingleton<IComponentGenerator, AngularComponentGenerator>();
                 services.AddSingleton<IModuleGenerator, AngularModuleGenerator>();
+                services.AddSingleton<IComponentsValidator, AngularComponentsValidator>();
                 services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
                 services.AddSingleton<ITemplateWriter, TemplateWriter>();
                 services.AddSingleton<ITemplateWriterAppender, DisclaimerTemplateAppender>();

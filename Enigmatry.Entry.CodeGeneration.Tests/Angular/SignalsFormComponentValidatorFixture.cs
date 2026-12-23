@@ -13,47 +13,77 @@ namespace Enigmatry.Entry.CodeGeneration.Tests.Angular;
 internal sealed class SignalsFormComponentValidatorFixture
 {
     [Test]
-    public void RichTextWithoutImportThrows()
+    public void RichTextWithoutImportIsReported()
     {
         var builder = new FormComponentBuilder<FormMock>();
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.RichTextInputFormControl(x => x.Description);
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsFormComponentValidator.Validate(builder.Build()));
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
 
-        exception.Message.ShouldContain("description");
-        exception.Message.ShouldContain("WithImport");
+        error.ShouldContain("description");
+        error.ShouldContain("WithImport");
     }
 
     [Test]
-    public void CustomControlWithoutImportThrows()
+    public void CustomControlWithoutImportIsReported()
     {
         var builder = new FormComponentBuilder<FormMock>();
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.CustomFormControl(x => x.FileUpload).WithCustomControlType("entry-file-input");
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsFormComponentValidator.Validate(builder.Build()));
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
 
-        exception.Message.ShouldContain("fileUpload");
-        exception.Message.ShouldContain("WithImport");
+        error.ShouldContain("fileUpload");
+        error.ShouldContain("WithImport");
     }
 
     [Test]
-    public void AutocompleteInsideArrayItemThrows()
+    public void EveryControlWithoutImportIsReported()
+    {
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        builder.RichTextInputFormControl(x => x.Description);
+        builder.CustomFormControl(x => x.FileUpload).WithCustomControlType("entry-file-input");
+
+        var errors = SignalsFormComponentValidator.FindErrors(builder.Build());
+
+        errors.Count.ShouldBe(2);
+        errors.ShouldContain(error => error.Contains("'description'"));
+        errors.ShouldContain(error => error.Contains("'fileUpload'"));
+    }
+
+    [Test]
+    public void SymbolImportedFromTwoPathsIsReported()
+    {
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        builder.RichTextInputFormControl(x => x.Description).WithImport("EditorComponent", "@scope/editor");
+        builder.RichTextInputFormControl(x => x.Notes).WithImport("EditorComponent", "@scope/other-editor");
+
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+
+        error.ShouldContain("'EditorComponent'");
+        error.ShouldContain("'@scope/editor'");
+        error.ShouldContain("'@scope/other-editor'");
+    }
+
+    [Test]
+    public void AutocompleteInsideArrayItemIsReported()
     {
         var builder = new FormComponentBuilder<FormMock>();
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.ArrayFormControl(x => x.Addresses)
             .WithItemConfiguration(itemConfiguration => itemConfiguration.AutocompleteFormControl(x => x.City));
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsFormComponentValidator.Validate(builder.Build()));
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
 
-        exception.Message.ShouldContain("addresses.city");
-        exception.Message.ShouldContain("not supported inside array items");
+        error.ShouldContain("addresses.city");
+        error.ShouldContain("not supported inside array items");
     }
 
     [Test]
-    public void NestedArrayInsideArrayItemThrows()
+    public void NestedArrayInsideArrayItemIsReported()
     {
         var builder = new FormComponentBuilder<FormMock>();
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
@@ -61,14 +91,14 @@ internal sealed class SignalsFormComponentValidatorFixture
             .WithItemConfiguration(itemConfiguration =>
                 itemConfiguration.ArrayFormControl(x => x.NestedAddresses).WithItemConfiguration(_ => { }));
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsFormComponentValidator.Validate(builder.Build()));
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
 
-        exception.Message.ShouldContain("addresses");
-        exception.Message.ShouldContain("Nested arrays are not supported");
+        error.ShouldContain("addresses");
+        error.ShouldContain("Nested arrays are not supported");
     }
 
     [Test]
-    public void CollidingSelectMemberNamesThrow()
+    public void CollidingSelectMemberNamesAreReported()
     {
         var builder = new FormComponentBuilder<FormCollisionMock>();
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
@@ -76,26 +106,26 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.ArrayFormControl(x => x.Addresses)
             .WithItemConfiguration(itemConfiguration => itemConfiguration.SelectFormControl(x => x.Country));
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsFormComponentValidator.Validate(builder.Build()));
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
 
-        exception.Message.ShouldContain("addressesCountry");
-        exception.Message.ShouldContain("addresses.country");
-        exception.Message.ShouldContain("colliding member names");
+        error.ShouldContain("addressesCountry");
+        error.ShouldContain("addresses.country");
+        error.ShouldContain("colliding member names");
     }
 
     [Test]
-    public void MemberNameCollidingWithAnotherControlsSuffixedMemberThrows()
+    public void MemberNameCollidingWithAnotherControlsSuffixedMemberIsReported()
     {
         var builder = new FormComponentBuilder<FormCollisionMock>();
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.AutocompleteFormControl(x => x.Region);
         builder.SelectFormControl(x => x.RegionFiltered);
 
-        var exception = Should.Throw<InvalidOperationException>(() => SignalsFormComponentValidator.Validate(builder.Build()));
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
 
-        exception.Message.ShouldContain("regionFilteredOptions");
-        exception.Message.ShouldContain("region");
-        exception.Message.ShouldContain("regionFiltered");
+        error.ShouldContain("regionFilteredOptions");
+        error.ShouldContain("region");
+        error.ShouldContain("regionFiltered");
     }
 
     [Test]
@@ -125,7 +155,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         var model = builder.Build();
         model.FormControls.Single(control => control.PropertyName == "name").ValidationRules.Add(new UnsupportedValidationRuleMock());
 
-        var warnings = SignalsFormComponentValidator.Validate(model);
+        var warnings = SignalsFormComponentValidator.FindWarnings(model);
 
         var warning = warnings.ShouldHaveSingleItem();
         warning.ShouldContain("nameCheck");
@@ -139,7 +169,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         var builder = new FormComponentBuilder<FormMock>();
         new FormMockConfiguration().Configure(builder);
 
-        var warnings = SignalsFormComponentValidator.Validate(builder.Build());
+        var warnings = SignalsFormComponentValidator.FindWarnings(builder.Build());
 
         warnings.ShouldBeEmpty();
     }

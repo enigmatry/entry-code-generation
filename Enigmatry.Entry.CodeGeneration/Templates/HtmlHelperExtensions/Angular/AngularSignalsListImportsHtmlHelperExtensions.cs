@@ -17,7 +17,7 @@ public static class AngularSignalsListImportsHtmlHelperExtensions
             .Concat(model.CustomCellComponentImports().Select(import => import.Symbol))
             .Distinct());
 
-    private static IEnumerable<ComponentImport> CustomCellComponentImports(this ListComponentModel model) =>
+    internal static IEnumerable<ComponentImport> CustomCellComponentImports(this ListComponentModel model) =>
         model.Columns
             .Where(column => column.HasCustomCellComponent && column.CustomCellComponentImport != null)
             .Select(column => column.CustomCellComponentImport!);

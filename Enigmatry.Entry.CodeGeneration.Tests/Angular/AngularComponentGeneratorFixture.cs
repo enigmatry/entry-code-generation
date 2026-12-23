@@ -1,6 +1,7 @@
 using Enigmatry.Entry.CodeGeneration.Configuration.List;
 using Enigmatry.Entry.CodeGeneration.Rendering;
 using Enigmatry.Entry.CodeGeneration.Tests.Angular.Mocks;
+using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using Shouldly;
 
@@ -15,19 +16,20 @@ internal sealed class AngularComponentGeneratorFixture : CodeGenerationFixtureBa
 
         await generator.GenerateAsync(_options, "output", CreateListWithCustomCellWithoutImport(withSignals: false));
 
-        ((InMemoryTemplateWriter)GetService<ITemplateWriter>()).FilesToWrite.ShouldNotBeEmpty();
+        GeneratedFiles().ShouldNotBeEmpty();
     }
 
     [Test]
-    public async Task SignalsListWithCustomCellWithoutImportThrows()
+    public async Task NoFileIsWrittenWhenValidationFails()
     {
-        var generator = GetService<IComponentGenerator>();
+        var codeGenerator = new CodeGenerator(GetService<IModuleGenerator>(), new FailingComponentsValidator(), _options, NullLogger<CodeGenerator>.Instance);
 
-        var exception = await Should.ThrowAsync<InvalidOperationException>(
-            () => generator.GenerateAsync(_options, "output", CreateListWithCustomCellWithoutImport(withSignals: true)));
+        await Should.ThrowAsync<InvalidOperationException>(codeGenerator.Generate);
 
-        exception.Message.ShouldContain("WithImport");
+        GeneratedFiles().ShouldBeEmpty();
     }
+
+    private List<(string Path, string Contents)> GeneratedFiles() => ((InMemoryTemplateWriter)GetService<ITemplateWriter>()).FilesToWrite;
 
     private static ListComponentModel CreateListWithCustomCellWithoutImport(bool withSignals)
     {

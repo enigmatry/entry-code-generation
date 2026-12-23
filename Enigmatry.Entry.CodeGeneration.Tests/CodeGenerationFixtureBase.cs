@@ -44,6 +44,7 @@ public abstract class CodeGenerationFixtureBase
                 services.AddSingleton(_options);
                 services.AddScoped<IComponentGenerator, AngularComponentGenerator>();
                 services.AddScoped<IModuleGenerator, AngularModuleGenerator>();
+                services.AddScoped<IComponentsValidator, AngularComponentsValidator>();
                 services.AddScoped<ITemplateRenderer, TemplateRenderer>();
                 services.AddSingleton<ITemplateWriter, InMemoryTemplateWriter>();
                 services.AddSingleton<ITemplateWriterAppender, DisclaimerTemplateAppender>();

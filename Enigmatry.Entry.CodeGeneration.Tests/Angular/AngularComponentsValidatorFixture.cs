@@ -1,0 +1,54 @@
+using System.Reflection;
+using Enigmatry.Entry.CodeGeneration.Angular;
+using Enigmatry.Entry.CodeGeneration.Configuration.List;
+using Enigmatry.Entry.CodeGeneration.Tests.Angular.Mocks;
+using Microsoft.Extensions.Logging.Abstractions;
+using NUnit.Framework;
+using Shouldly;
+
+namespace Enigmatry.Entry.CodeGeneration.Tests.Angular;
+
+[Category("unit")]
+internal sealed class AngularComponentsValidatorFixture
+{
+    private readonly AngularComponentsValidator _validator = new(NullLogger<AngularComponentsValidator>.Instance);
+
+    [Test]
+    public void ErrorsOfEveryComponentAreReportedTogether()
+    {
+        var options = CreateOptions(withSignals: true);
+        var components = new[] { CreateListWithCustomCellWithoutImport("UserList", null), CreateListWithCustomCellWithoutImport("OrderList", null) };
+
+        var exception = Should.Throw<InvalidOperationException>(() => _validator.Validate(options, components));
+
+        exception.Message.ShouldContain("2 configuration error(s)");
+        exception.Message.ShouldContain("'UserList'");
+        exception.Message.ShouldContain("'OrderList'");
+    }
+
+    [TestCase(true, false)]
+    [TestCase(false, null)]
+    public void ComponentsOnFormlyTemplatesAreNotValidated(bool optionsWithSignals, bool? componentWithSignals)
+    {
+        var options = CreateOptions(optionsWithSignals);
+        var components = new[] { CreateListWithCustomCellWithoutImport("UserList", componentWithSignals) };
+
+        Should.NotThrow(() => _validator.Validate(options, components));
+    }
+
+    private static CodeGeneratorOptions CreateOptions(bool withSignals) =>
+        new("output", Assembly.GetExecutingAssembly(), false) { WithSignals = withSignals };
+
+    private static ListComponentModel CreateListWithCustomCellWithoutImport(string name, bool? withSignals)
+    {
+        var builder = new ListComponentBuilder<ListMock.Item>();
+        if (withSignals.HasValue)
+        {
+            builder.WithSignals(withSignals.Value);
+        }
+
+        builder.Component().HasName(name).BelongsToFeature("Test");
+        builder.Column(x => x.Name).WithCustomComponent("custom-cell");
+        return builder.Build();
+    }
+}
