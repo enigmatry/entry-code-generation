@@ -7,8 +7,7 @@ using Shouldly;
 
 namespace Enigmatry.Entry.CodeGeneration.Tests.Angular.HtmlHelperExtensions;
 
-[Category("unit")]
-internal sealed class AngularSignalsImportsHtmlHelperExtensionsFixture
+internal sealed class AngularSignalsImportsHtmlHelperExtensionsFixture : CodeGenerationFixtureBase
 {
     [Test]
     public void SymbolsFromEntryFormPackageAreEmitted()
@@ -35,5 +34,19 @@ internal sealed class AngularSignalsImportsHtmlHelperExtensionsFixture
         var symbols = builder.Build().EntryFormImportSymbols();
 
         symbols.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void ImportPathIsEscaped()
+    {
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        builder.CustomFormControl(x => x.FileUpload)
+            .WithCustomControlType("entry-file-input")
+            .WithImport("EntryFileInputComponent", @"@scope/it's\file-input");
+
+        var statements = _htmlHelper.MaterialImportStatements(builder.Build()).ToString()!;
+
+        statements.ShouldContain(@"import { EntryFileInputComponent } from '@scope/it\'s\\file-input';");
     }
 }

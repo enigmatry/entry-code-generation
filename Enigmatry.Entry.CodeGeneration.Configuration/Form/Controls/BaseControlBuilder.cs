@@ -32,7 +32,7 @@ public abstract class BaseControlBuilder<TControl, TBuilder> : IControlBuilder
     protected bool _ignore;
     protected ValueUpdateTrigger? _valueUpdateTrigger;
     protected IEnumerable<KeyValuePair<string, string>> _metadata = new List<KeyValuePair<string, string>>();
-    protected FormControlImport? _import;
+    protected ComponentImport? _import;
 
     protected BaseControlBuilder(PropertyInfo propertyInfo) : this(propertyInfo.Name)
     {
@@ -91,7 +91,7 @@ public abstract class BaseControlBuilder<TControl, TBuilder> : IControlBuilder
     /// <param name="importPath">The module path, e.g. "@enigmatry/entry-file-input".</param>
     public TBuilder WithImport(string symbol, string importPath)
     {
-        _import = new FormControlImport(symbol, importPath);
+        _import = new ComponentImport(symbol, importPath);
         return (TBuilder)this;
     }
 

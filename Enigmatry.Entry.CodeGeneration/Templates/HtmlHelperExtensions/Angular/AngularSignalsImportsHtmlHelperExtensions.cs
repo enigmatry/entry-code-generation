@@ -17,7 +17,7 @@ public static class AngularSignalsImportsHtmlHelperExtensions
         htmlHelper.Raw(String.Concat(model.MaterialImports()
             .Where(import => import.Path != EntryFormPackage)
             .GroupBy(import => import.Path)
-            .Select(pathGroup => $"import {{ {String.Join(", ", pathGroup.Select(import => import.Symbol).Distinct())} }} from '{pathGroup.Key}';\r\n")));
+            .Select(pathGroup => $"import {{ {String.Join(", ", pathGroup.Select(import => import.Symbol).Distinct())} }} from '{pathGroup.Key.EscapeTsSingleQuoted()}';\r\n")));
 
     public static string AngularImportsList(this FormComponentModel model) =>
         String.Join(", ", new[] { "ReactiveFormsModule" }

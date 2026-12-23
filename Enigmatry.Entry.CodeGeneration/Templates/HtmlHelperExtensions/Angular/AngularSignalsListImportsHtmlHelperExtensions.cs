@@ -10,7 +10,7 @@ public static class AngularSignalsListImportsHtmlHelperExtensions
     public static IHtmlContent CustomCellComponentImportStatements(this IHtmlHelper htmlHelper, ListComponentModel model) =>
         htmlHelper.Raw(String.Concat(model.CustomCellComponentImports()
             .GroupBy(import => import.Path)
-            .Select(pathGroup => $"import {{ {String.Join(", ", pathGroup.Select(import => import.Symbol).Distinct())} }} from '{pathGroup.Key}';\r\n")));
+            .Select(pathGroup => $"import {{ {String.Join(", ", pathGroup.Select(import => import.Symbol).Distinct())} }} from '{pathGroup.Key.EscapeTsSingleQuoted()}';\r\n")));
 
     public static string AngularImportsList(this ListComponentModel model) =>
         String.Join(", ", new[] { "EntryTableComponent" }
