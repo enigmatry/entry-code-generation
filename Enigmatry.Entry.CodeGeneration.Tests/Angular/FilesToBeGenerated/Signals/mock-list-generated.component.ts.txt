@@ -58,6 +58,7 @@ export class MockListGeneratedComponent {
     readonly rowClick = output<ListMockItem>();
 
     private readonly entryTable = viewChild<EntryTableComponent<ListMockItem>>(EntryTableComponent);
+    readonly selectedItems = computed<ListMockItem[]>(() => this.entryTable()?.rowSelection().selected ?? []);
 	private readonly nameTemplate = viewChild<TemplateRef<unknown>>('nameTemplate');
 
     protected readonly tableColumns = computed<ColumnDefinition[]>(() => this.columns() ?? [

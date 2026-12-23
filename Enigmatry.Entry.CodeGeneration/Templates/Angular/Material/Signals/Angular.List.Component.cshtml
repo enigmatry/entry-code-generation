@@ -49,6 +49,7 @@ export class @Model.AngularComponentName() {
     readonly rowClick = output@(Html.Raw($"<{Model.ComponentInfo.ModelType}>"))();
 
     private readonly entryTable = viewChild@(Html.Raw($"<EntryTableComponent<{Model.ComponentInfo.ModelType}>>"))(EntryTableComponent);
+    readonly selectedItems = computed@(Html.Raw($"<{Model.ComponentInfo.ModelType}[]>"))(() => this.entryTable()?.rowSelection().selected ?? []);
     @if (Model.HasColumns)
     {
         @Html.AllCustomCellTemplateViewChildRefs(Model.Columns, true)

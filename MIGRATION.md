@@ -290,7 +290,7 @@ CSS hooks are preserved: every field carries `entry-<property>-field entry-<cont
 
 ## List (table) components
 
-Lists never used Formly, so the migration is mechanical: the signals list component is standalone (imports `EntryTableComponent` from `@enigmatry/entry-components/table`), uses `input()`/`output()` signals and `OnPush`. All input and output names (`data`, `loading`, `pageChange`, `sortChange`, `selectionChange`, `rowClick`, ...) are unchanged, so parent templates typically migrate without edits — only the module registration changes (import the component directly). The differences:
+Lists never used Formly, so the migration is mechanical: the signals list component is standalone (imports `EntryTableComponent` from `@enigmatry/entry-components/table`), uses `input()`/`output()` signals and `OnPush`. All input and output names (`data`, `loading`, `pageChange`, `sortChange`, `rowClick`, ...) and the public `selectedItems` signal are unchanged, so parent templates typically migrate without edits — only the module registration changes (import the component directly). The differences:
 
 - **Custom cells need an import.** A column with `.WithCustomComponent(...)` also needs `.WithImport("<ComponentSymbol>", "<module-path>")`, so the standalone list can import the cell component (the Formly-era list relied on the feature module instead):
 
@@ -302,7 +302,7 @@ Lists never used Formly, so the migration is mechanical: the signals list compon
 
   The imported symbol must be a standalone component. A cell component still declared in an NgModule (`standalone: false`) either becomes standalone, or `.WithImport(...)` names an NgModule that exports it. The cell component receives the row as `rowData` and the column as `columnDefinition` (the Formly-era list bound it as `colDef`), so rename that input on existing cell components.
 - **Unset inputs follow the app-wide table configuration.** `noResultText` and `rowFocusVisible` default to the values given to `provideEntryTableConfiguration(...)`, exactly as when `entry-table` is used directly.
-- **`selectionChange`** emits the selected rows whenever the selection changes, including when a parent's new `rowSelected` value changes it; feeding the emitted rows back into `[rowSelected]` does not emit again.
+- **New `selectionChange` output.** The Formly-era list had no selection output, only `selectedItems`. `selectionChange` emits the selected rows whenever the selection changes, including when a parent's new `rowSelected` value changes it; feeding the emitted rows back into `[rowSelected]` does not emit again.
 
 ## Known limitations of the signals templates
 
