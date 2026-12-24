@@ -8,8 +8,8 @@ namespace Enigmatry.Entry.CodeGeneration.Templates.HtmlHelperExtensions.Angular;
 
 public static class EnigmatryGridHtmlHelperExtensions
 {
-    public static IHtmlContent CustomCellTemplateRefId(this IHtmlHelper html, ColumnDefinition column)
-        => html.Raw(CustomCellTemplateRefId(column));
+    public static IHtmlContent CustomCellTemplateRefId(this IHtmlHelper html, ColumnDefinition column, bool withSignals = false)
+        => html.Raw(CustomCellTemplateRefId(column, withSignals));
 
     public static IHtmlContent AllCustomCellTemplateViewChildRefs(this IHtmlHelper html, IEnumerable<ColumnDefinition> columns, bool withSignals)
     {
@@ -53,7 +53,7 @@ public static class EnigmatryGridHtmlHelperExtensions
         var columnType = column.Formatter.JsFormatterName;
         var columnTypeParams = column.Formatter.ToJsObject();
         var propertyName = column.Property.Camelize();
-        var cellTemplate = withSignals ? $"this.{CustomCellTemplateRefId(column)}()" : $"this.{CustomCellTemplateRefId(column)}";
+        var cellTemplate = withSignals ? $"this.{CustomCellTemplateRefId(column, withSignals)}()" : $"this.{CustomCellTemplateRefId(column, withSignals)}";
 
         var header = enableI18N ? AngularLocalization.Localize(column.TranslationId, column.HeaderName) : column.HeaderName;
         var sortProperties = new KeyValuePair<string, string>[] { new("id", column.SortId ?? string.Empty) };
@@ -74,16 +74,16 @@ public static class EnigmatryGridHtmlHelperExtensions
 
     private static string CustomCellTemplateViewChildRef(ColumnDefinition column, bool withSignals)
     {
-        var templateRefId = CustomCellTemplateRefId(column);
+        var templateRefId = CustomCellTemplateRefId(column, withSignals);
         return withSignals ?
             $"\tprivate readonly {templateRefId} = viewChild<TemplateRef<unknown>>('{templateRefId}');" :
             $"@ViewChild('{templateRefId}', {{ static: true }}) {templateRefId}: TemplateRef<unknown>;";
     }
 
-    private static string CustomCellTemplateRefId(ColumnDefinition column)
+    private static string CustomCellTemplateRefId(ColumnDefinition column, bool withSignals)
     {
         var templateRefId = column.Property.Replace(".", "_").Camelize();
-        return $"{templateRefId}Template";
+        return withSignals ? $"{templateRefId}CellTemplate" : $"{templateRefId}Template";
     }
 
     private static string JsObject(params string?[] properties) => $"\t\t{{ {string.Join(", ", properties.Where(property => property.HasContent()))} }}";

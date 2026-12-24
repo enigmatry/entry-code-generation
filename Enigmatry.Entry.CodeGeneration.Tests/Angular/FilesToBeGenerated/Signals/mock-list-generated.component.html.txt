@@ -31,6 +31,6 @@
                 (rowClick)="rowClick.emit($event)">
 </entry-table>
 
-<ng-template #nameTemplate let-row let-index="index" let-column="colDef">
+<ng-template #nameCellTemplate let-row let-index="index" let-column="colDef">
     <custom-cell [rowData]="row" [columnDefinition]="column"></custom-cell>
 </ng-template>

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Enigmatry.Entry.CodeGeneration.Configuration.List;
 using Enigmatry.Entry.CodeGeneration.Rendering;
 using Enigmatry.Entry.CodeGeneration.Tests.Angular.Mocks;
@@ -27,6 +28,28 @@ internal sealed class AngularComponentGeneratorFixture : CodeGenerationFixtureBa
         await Should.ThrowAsync<InvalidOperationException>(codeGenerator.Generate);
 
         GeneratedFiles().ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task CustomCellTemplatesOfASignalsListDoNotCollideWithItsMembers()
+    {
+        var builder = new ListComponentBuilder<TableSlotNamedItem>().WithSignals(true);
+        builder.Component().HasName("SlotNamedList").BelongsToFeature("Test");
+        builder.Column(x => x.Header).WithCustomComponent("header-cell").WithImport("HeaderCellComponent", "src/app/shared/cells");
+        builder.Column(x => x.Cell).WithCustomComponent("cell-cell").WithImport("CellCellComponent", "src/app/shared/cells");
+        builder.Column(x => x.NoResult).WithCustomComponent("no-result-cell").WithImport("NoResultCellComponent", "src/app/shared/cells");
+
+        await GetService<IComponentGenerator>().GenerateAsync(_options, "output", builder.Build());
+
+        var component = GeneratedFiles().Single(file => file.Path.EndsWith(".component.ts")).Contents;
+        var memberNames = Regex.Matches(component, @"^\s*(?:private |protected )?readonly (?<name>\w+) =", RegexOptions.Multiline)
+            .Select(match => match.Groups["name"].Value)
+            .ToList();
+        memberNames.ShouldContain("headerTemplate");
+        memberNames.ShouldBeUnique();
+        memberNames.ShouldContain("headerCellTemplate");
+        memberNames.ShouldContain("cellCellTemplate");
+        memberNames.ShouldContain("noResultCellTemplate");
     }
 
     private List<(string Path, string Contents)> GeneratedFiles() => ((InMemoryTemplateWriter)GetService<ITemplateWriter>()).FilesToWrite;

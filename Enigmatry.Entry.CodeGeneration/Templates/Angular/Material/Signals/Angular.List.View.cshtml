@@ -36,7 +36,7 @@
 
 @foreach (var column in Model.Columns.Where(column => column.HasCustomCellComponent))
 {
-<ng-template @Html.Raw($"#{Html.CustomCellTemplateRefId(column)}") let-row let-index="index" let-column="colDef">
+<ng-template @Html.Raw($"#{Html.CustomCellTemplateRefId(column, true)}") let-row let-index="index" let-column="colDef">
     @Html.Raw($"<{column.CustomCellComponent} [rowData]=\"row\" [columnDefinition]=\"column\"></{column.CustomCellComponent}>")
 </ng-template>
 }
