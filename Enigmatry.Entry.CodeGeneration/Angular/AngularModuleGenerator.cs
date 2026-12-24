@@ -8,12 +8,14 @@ namespace Enigmatry.Entry.CodeGeneration.Angular;
 
 [UsedImplicitly]
 public class AngularModuleGenerator(IComponentGenerator componentGenerator, ITemplateRenderer templateRenderer,
-    AngularSettings angularSettings, ILogger<AngularModuleGenerator> logger) : IModuleGenerator
+    AngularSettings angularSettings, IComponentsValidator componentsValidator, ILogger<AngularModuleGenerator> logger) : IModuleGenerator
 {
     private const string MigrationGuideUrl = "https://github.com/enigmatry/entry-code-generation/blob/master/MIGRATION.md";
 
     public async Task GenerateAsync(CodeGeneratorOptions options, IFeatureModule module)
     {
+        componentsValidator.Validate(options, module.Components);
+
         var directory = Path.Combine(options.OutputDirectory, module.Name.Kebaberize(), "generated");
 
         logger.LogInformation("Generating {ModuleName} feature module", module.Name);

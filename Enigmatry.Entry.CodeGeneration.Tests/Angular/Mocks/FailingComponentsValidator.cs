@@ -7,4 +7,6 @@ internal sealed class FailingComponentsValidator : IComponentsValidator
 {
     public void Validate(CodeGeneratorOptions options, IEnumerable<IComponentModel> components) =>
         throw new InvalidOperationException("Invalid configuration");
+
+    public IReadOnlyList<string> FindWarnings(CodeGeneratorOptions options, IComponentModel component) => [];
 }

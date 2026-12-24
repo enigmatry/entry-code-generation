@@ -13,20 +13,30 @@ public class AngularComponentGenerator : IComponentGenerator
 {
     private readonly ITemplateRenderer _templateRenderer;
     private readonly AngularSettings _angularSettings;
+    private readonly IComponentsValidator _componentsValidator;
     private readonly ILogger<AngularComponentGenerator> _logger;
 
     public AngularComponentGenerator(
         ITemplateRenderer templateRenderer,
         AngularSettings angularSettings,
+        IComponentsValidator componentsValidator,
         ILogger<AngularComponentGenerator> logger)
     {
         _templateRenderer = templateRenderer;
         _angularSettings = angularSettings;
+        _componentsValidator = componentsValidator;
         _logger = logger;
     }
 
     public async Task GenerateAsync(CodeGeneratorOptions options, string outputDir, IComponentModel component)
     {
+        _componentsValidator.Validate(options, [component]);
+
+        foreach (var warning in _componentsValidator.FindWarnings(options, component))
+        {
+            _logger.LogWarning("{ValidationWarning}", warning);
+        }
+
         var componentDirectory = Path.Combine(outputDir, component.AngularComponentDirectory());
 
         foreach (var templateInfo in _angularSettings.GetComponentTemplates(component.UsesSignals(options)))

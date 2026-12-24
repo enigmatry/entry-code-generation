@@ -51,6 +51,18 @@ internal sealed class AngularModuleGeneratorFixture : CodeGenerationFixtureBase
     }
 
     [Test]
+    public async Task FeatureWithAnInvalidSignalsComponentWritesNoFile()
+    {
+        var invalidListBuilder = new ListComponentBuilder<ListMock.Item>().WithSignals(true);
+        invalidListBuilder.Component().HasName("InvalidList").BelongsToFeature("Test");
+        invalidListBuilder.Column(x => x.Name).WithCustomComponent("custom-cell");
+
+        await Should.ThrowAsync<InvalidOperationException>(() => GenerateFeature(CreateList("ValidList", false), invalidListBuilder.Build()));
+
+        GeneratedFiles().ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task LeftoverModuleOfAFeatureWithoutFormlyComponentsIsReported()
     {
         var moduleFilePath = CreateLeftoverModuleFile();
@@ -110,7 +122,7 @@ internal sealed class AngularModuleGeneratorFixture : CodeGenerationFixtureBase
     }
 
     private AngularModuleGenerator CreateGenerator(RecordingLogger<AngularModuleGenerator> logger) =>
-        new(GetService<IComponentGenerator>(), GetService<ITemplateRenderer>(), GetService<AngularSettings>(), logger);
+        new(GetService<IComponentGenerator>(), GetService<ITemplateRenderer>(), GetService<AngularSettings>(), GetService<IComponentsValidator>(), logger);
 
     private Task GenerateFeature(params IComponentModel[] components) =>
         GetService<IModuleGenerator>().GenerateAsync(_options, new FeatureModule("Test", components));

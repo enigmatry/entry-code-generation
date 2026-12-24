@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Enigmatry.Entry.CodeGeneration.Angular;
+using Enigmatry.Entry.CodeGeneration.Configuration.Form;
 using Enigmatry.Entry.CodeGeneration.Configuration.List;
 using Enigmatry.Entry.CodeGeneration.Rendering;
 using Enigmatry.Entry.CodeGeneration.Tests.Angular.Mocks;
@@ -28,6 +30,33 @@ internal sealed class AngularComponentGeneratorFixture : CodeGenerationFixtureBa
         await Should.ThrowAsync<InvalidOperationException>(codeGenerator.Generate);
 
         GeneratedFiles().ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task InvalidSignalsComponentGeneratedDirectlyWritesNoFile()
+    {
+        var generator = GetService<IComponentGenerator>();
+
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            generator.GenerateAsync(_options, "output", CreateListWithCustomCellWithoutImport(withSignals: true)));
+
+        GeneratedFiles().ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task WarningsOfASignalsFormAreLogged()
+    {
+        var logger = new RecordingLogger<AngularComponentGenerator>();
+        var generator = new AngularComponentGenerator(GetService<ITemplateRenderer>(), GetService<AngularSettings>(), GetService<IComponentsValidator>(), logger);
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        builder.InputFormControl(x => x.Name);
+        var model = builder.Build();
+        model.FormControls.Single(control => control.PropertyName == "name").ValidationRules.Add(new UnsupportedValidationRuleMock());
+
+        await generator.GenerateAsync(_options, "output", model);
+
+        logger.Warnings.ShouldHaveSingleItem().ShouldContain("nameCheck");
     }
 
     [Test]

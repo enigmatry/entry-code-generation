@@ -3,23 +3,19 @@ using Enigmatry.Entry.CodeGeneration.Configuration.Form;
 using Enigmatry.Entry.CodeGeneration.Configuration.List;
 using Enigmatry.Entry.CodeGeneration.Rendering;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Logging;
 
 namespace Enigmatry.Entry.CodeGeneration.Angular;
 
 [UsedImplicitly]
-public class AngularComponentsValidator(ILogger<AngularComponentsValidator> logger) : IComponentsValidator
+public class AngularComponentsValidator : IComponentsValidator
 {
     public void Validate(CodeGeneratorOptions options, IEnumerable<IComponentModel> components)
     {
-        var signalsComponents = components.Where(component => component.UsesSignals(options)).ToList();
+        var errors = components
+            .Where(component => component.UsesSignals(options))
+            .SelectMany(component => FindErrors(component, options))
+            .ToList();
 
-        foreach (var warning in signalsComponents.OfType<FormComponentModel>().SelectMany(SignalsFormComponentValidator.FindWarnings))
-        {
-            logger.LogWarning("{ValidationWarning}", warning);
-        }
-
-        var errors = signalsComponents.SelectMany(component => FindErrors(component, options)).ToList();
         if (errors.Count > 0)
         {
             throw new InvalidOperationException(
@@ -27,6 +23,11 @@ public class AngularComponentsValidator(ILogger<AngularComponentsValidator> logg
                 String.Join(Environment.NewLine, errors.Select(error => $" - {error}")));
         }
     }
+
+    public IReadOnlyList<string> FindWarnings(CodeGeneratorOptions options, IComponentModel component) =>
+        component is FormComponentModel formComponent && component.UsesSignals(options)
+            ? SignalsFormComponentValidator.FindWarnings(formComponent)
+            : [];
 
     private static IEnumerable<string> FindErrors(IComponentModel component, CodeGeneratorOptions options) => component switch
     {
