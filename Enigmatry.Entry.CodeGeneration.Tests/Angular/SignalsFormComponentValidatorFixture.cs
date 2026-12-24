@@ -1,3 +1,4 @@
+using System.Reflection;
 using Enigmatry.Entry.CodeGeneration.Angular;
 using Enigmatry.Entry.CodeGeneration.Configuration;
 using Enigmatry.Entry.CodeGeneration.Configuration.Form;
@@ -12,6 +13,8 @@ namespace Enigmatry.Entry.CodeGeneration.Tests.Angular;
 [Category("unit")]
 internal sealed class SignalsFormComponentValidatorFixture
 {
+    private static readonly CodeGeneratorOptions Options = new("output", Assembly.GetExecutingAssembly(), false);
+
     [Test]
     public void RichTextWithoutImportIsReported()
     {
@@ -19,7 +22,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.RichTextInputFormControl(x => x.Description);
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("description");
         error.ShouldContain("WithImport");
@@ -32,7 +35,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.CustomFormControl(x => x.FileUpload).WithCustomControlType("entry-file-input");
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("fileUpload");
         error.ShouldContain("WithImport");
@@ -46,7 +49,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.RichTextInputFormControl(x => x.Description);
         builder.CustomFormControl(x => x.FileUpload).WithCustomControlType("entry-file-input");
 
-        var errors = SignalsFormComponentValidator.FindErrors(builder.Build());
+        var errors = SignalsFormComponentValidator.FindErrors(builder.Build(), Options);
 
         errors.Count.ShouldBe(2);
         errors.ShouldContain(error => error.Contains("'description'"));
@@ -60,7 +63,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.Component().HasName("MockEdit").BelongsToFeature("Test");
         builder.RichTextInputFormControl(x => x.Description).WithImport("class", "");
 
-        var errors = SignalsFormComponentValidator.FindErrors(builder.Build());
+        var errors = SignalsFormComponentValidator.FindErrors(builder.Build(), Options);
 
         errors.Count.ShouldBe(2);
         errors.ShouldAllBe(error => error.Contains("Control 'description' on component 'MockEdit' imports 'class'"));
@@ -76,11 +79,28 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.RichTextInputFormControl(x => x.Description).WithImport("EditorComponent", "@scope/editor");
         builder.RichTextInputFormControl(x => x.Notes).WithImport("EditorComponent", "@scope/other-editor");
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("'EditorComponent'");
         error.ShouldContain("'@scope/editor'");
         error.ShouldContain("'@scope/other-editor'");
+    }
+
+    [TestCase("FormGroup", "@angular/forms")]
+    [TestCase("MatButtonModule", "@angular/material/button")]
+    [TestCase("sortOptions", "@enigmatry/entry-form")]
+    [TestCase("IFormMock", "src/app/api/api-reference")]
+    public void SymbolTheTemplateImportsFromAnotherPathIsReported(string symbol, string templatePath)
+    {
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        builder.RichTextInputFormControl(x => x.Description).WithImport(symbol, "@scope/editor");
+
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
+
+        error.ShouldContain($"Symbol '{symbol}' on component 'MockEdit' is imported from more than one path");
+        error.ShouldContain($"'{templatePath}'");
+        error.ShouldContain("'@scope/editor'");
     }
 
     [Test]
@@ -91,7 +111,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.ArrayFormControl(x => x.Addresses)
             .WithItemConfiguration(itemConfiguration => itemConfiguration.AutocompleteFormControl(x => x.City));
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("addresses.city");
         error.ShouldContain("not supported inside array items");
@@ -106,7 +126,7 @@ internal sealed class SignalsFormComponentValidatorFixture
             .WithItemConfiguration(itemConfiguration =>
                 itemConfiguration.ArrayFormControl(x => x.NestedAddresses).WithItemConfiguration(_ => { }));
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("addresses");
         error.ShouldContain("Nested arrays are not supported");
@@ -121,7 +141,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.ArrayFormControl(x => x.Addresses)
             .WithItemConfiguration(itemConfiguration => itemConfiguration.SelectFormControl(x => x.Country));
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("addressesCountry");
         error.ShouldContain("addresses.country");
@@ -136,7 +156,7 @@ internal sealed class SignalsFormComponentValidatorFixture
         builder.AutocompleteFormControl(x => x.Region);
         builder.SelectFormControl(x => x.RegionFiltered);
 
-        var error = SignalsFormComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+        var error = SignalsFormComponentValidator.FindErrors(builder.Build(), Options).ShouldHaveSingleItem();
 
         error.ShouldContain("regionFilteredOptions");
         error.ShouldContain("region");

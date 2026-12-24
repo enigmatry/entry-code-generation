@@ -10,43 +10,54 @@ namespace Enigmatry.Entry.CodeGeneration.Tests.Angular.HtmlHelperExtensions;
 internal sealed class AngularSignalsImportsHtmlHelperExtensionsFixture : CodeGenerationFixtureBase
 {
     [Test]
-    public void SymbolsFromEntryFormPackageAreEmitted()
+    public void SymbolsFromEntryFormPackageAreMergedIntoItsStatement()
     {
-        var builder = new FormComponentBuilder<FormMock>();
-        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        var builder = CreateBuilder();
         builder.InputFormControl(x => x.Name).WithImport("EntryNameComponent", "@enigmatry/entry-form");
         builder.InputFormControl(x => x.Description).WithImport("EntryOtherComponent", "@enigmatry/entry-other");
 
-        var symbols = builder.Build().EntryFormImportSymbols();
+        var statements = ImportStatements(builder.Build());
 
-        symbols.ShouldBe(", EntryNameComponent");
+        statements.Split("\r\n")
+            .Where(statement => statement.EndsWith("from '@enigmatry/entry-form';"))
+            .ShouldHaveSingleItem()
+            .ShouldContain(", EntryNameComponent }");
+        statements.ShouldContain("import { EntryOtherComponent } from '@enigmatry/entry-other';");
     }
 
     [Test]
-    public void FormatDirectiveAlreadyMergedIsSkipped()
+    public void FormatDirectiveImportedByTheTemplateIsImportedOnce()
     {
-        var builder = new FormComponentBuilder<FormMock>();
-        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        var builder = CreateBuilder();
         builder.InputFormControl(x => x.Money)
             .WithFormat(new CurrencyPropertyFormatter())
             .WithImport("EntryFieldFormatDirective", "@enigmatry/entry-form");
 
-        var symbols = builder.Build().EntryFormImportSymbols();
+        var statements = ImportStatements(builder.Build());
 
-        symbols.ShouldBeEmpty();
+        statements.ShouldContain("sortOptions, EntryFieldFormatDirective } from '@enigmatry/entry-form';");
+        statements.Split("EntryFieldFormatDirective").Length.ShouldBe(2);
     }
 
     [Test]
     public void ImportPathIsEscaped()
     {
-        var builder = new FormComponentBuilder<FormMock>();
-        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        var builder = CreateBuilder();
         builder.CustomFormControl(x => x.FileUpload)
             .WithCustomControlType("entry-file-input")
             .WithImport("EntryFileInputComponent", @"@scope/it's\file-input");
 
-        var statements = _htmlHelper.MaterialImportStatements(builder.Build()).ToString()!;
+        var statements = ImportStatements(builder.Build());
 
         statements.ShouldContain(@"import { EntryFileInputComponent } from '@scope/it\'s\\file-input';");
+    }
+
+    private string ImportStatements(FormComponentModel model) => _htmlHelper.ImportStatements(model, _options.ApiClientTsImportPath).ToString()!;
+
+    private static FormComponentBuilder<FormMock> CreateBuilder()
+    {
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        return builder;
     }
 }

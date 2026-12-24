@@ -7,43 +7,7 @@
 @using Enigmatry.Entry.CodeGeneration.Templates.HtmlHelperExtensions.TypeScript
 @model Enigmatry.Entry.CodeGeneration.Configuration.Form.FormComponentModel;
 @inject CodeGeneratorOptions Options;
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, LOCALE_ID, model, output, signal, TemplateRef } from '@@angular/core';
-@{
-    var hasDynamicSelects = Model.HasDynamicSelectControls();
-    var formsImports = "FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators";
-    if (Model.HasControlValueHelperMethods())
-    {
-        formsImports = "AbstractControl, " + formsImports;
-    }
-}
-@if (hasDynamicSelects)
-{
-@:import { toObservable, toSignal } from '@@angular/core/rxjs-interop';
-}
-else
-{
-@:import { toSignal } from '@@angular/core/rxjs-interop';
-}
-import { @Html.Raw(formsImports) } from '@@angular/forms';
-@Html.MaterialImportStatements(Model)import { I@(Model.ComponentInfo.ModelType) } from '@Options.ApiClientTsImportPath';
-@{
-    var entryFormImports = "IFieldExpressionDictionary, IFieldPropertyExpressionDictionary, SelectConfiguration, sortOptions";
-    if (Model.HasAnyAsyncValidators())
-    {
-        entryFormImports += ", ENTRY_ASYNC_VALIDATOR_RESOLVER";
-    }
-    if (Model.HasFormattedControls())
-    {
-        entryFormImports += ", EntryFieldFormatDirective";
-    }
-    entryFormImports += Model.EntryFormImportSymbols();
-}
-import { @Html.Raw(entryFormImports) } from '@@enigmatry/entry-form';
-@if (hasDynamicSelects)
-{
-@:import { Observable, of, switchMap } from 'rxjs';
-}
-
+@Html.ImportStatements(Model, Options.ApiClientTsImportPath)
 @@Component({
   selector: '@Model.AngularComponentSelector(Options.GeneratedComponentPrefix)',
   imports: [@Html.Raw(Model.AngularImportsList())],

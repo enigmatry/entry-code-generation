@@ -5,11 +5,7 @@
 @using Enigmatry.Entry.CodeGeneration.Templates.HtmlHelperExtensions.TypeScript
 @model Enigmatry.Entry.CodeGeneration.Configuration.List.ListComponentModel;
 @inject CodeGeneratorOptions Options;
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, TemplateRef, viewChild } from '@@angular/core';
-import { ENTRY_TABLE_CONFIGURATION, EntryTableComponent, PagedData, SortDirection, CellTemplate, ContextMenuItem,
-    RowContextMenuFormatter, RowClassFormatter, RowSelectionFormatter, ColumnDefinition, PageEvent, SortEvent } from '@@enigmatry/entry-components/table';
-@Html.CustomCellComponentImportStatements(Model)import { @(Model.ComponentInfo.ModelType) } from '@Options.ApiClientTsImportPath';
-
+@Html.ImportStatements(Model, Options.ApiClientTsImportPath)
 @@Component({
   selector: '@Model.AngularComponentSelector(Options.GeneratedComponentPrefix)',
   imports: [@Model.AngularImportsList()],

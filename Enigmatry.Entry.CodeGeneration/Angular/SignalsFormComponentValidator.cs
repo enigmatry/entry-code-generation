@@ -13,16 +13,13 @@ namespace Enigmatry.Entry.CodeGeneration.Angular;
 /// </summary>
 public static class SignalsFormComponentValidator
 {
-    public static IReadOnlyList<string> FindErrors(FormComponentModel model) =>
+    public static IReadOnlyList<string> FindErrors(FormComponentModel model, CodeGeneratorOptions options) =>
         ArrayControlErrors(model)
             .Concat(CustomElementImportErrors(model))
             .Concat(model.AllControlsIncludingArrayItems()
                 .Where(control => control.Import != null)
                 .SelectMany(control => control.Import!.InvalidImportErrors($"Control '{control.PropertyName}' on component '{model.ComponentInfo.Name}'")))
-            .Concat(model.AllControlsIncludingArrayItems()
-                .Where(control => control.Import != null)
-                .Select(control => control.Import!)
-                .SymbolConflictErrors(model.ComponentInfo.Name))
+            .Concat(model.TemplateImports(options.ApiClientTsImportPath).SymbolConflictErrors(model.ComponentInfo.Name))
             .Concat(GeneratedMemberNameErrors(model))
             .ToList();
 

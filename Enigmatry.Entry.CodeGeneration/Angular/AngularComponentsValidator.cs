@@ -19,7 +19,7 @@ public class AngularComponentsValidator(ILogger<AngularComponentsValidator> logg
             logger.LogWarning("{ValidationWarning}", warning);
         }
 
-        var errors = signalsComponents.SelectMany(FindErrors).ToList();
+        var errors = signalsComponents.SelectMany(component => FindErrors(component, options)).ToList();
         if (errors.Count > 0)
         {
             throw new InvalidOperationException(
@@ -28,10 +28,10 @@ public class AngularComponentsValidator(ILogger<AngularComponentsValidator> logg
         }
     }
 
-    private static IEnumerable<string> FindErrors(IComponentModel component) => component switch
+    private static IEnumerable<string> FindErrors(IComponentModel component, CodeGeneratorOptions options) => component switch
     {
-        FormComponentModel formComponent => SignalsFormComponentValidator.FindErrors(formComponent),
-        ListComponentModel listComponent => SignalsListComponentValidator.FindErrors(listComponent),
+        FormComponentModel formComponent => SignalsFormComponentValidator.FindErrors(formComponent, options),
+        ListComponentModel listComponent => SignalsListComponentValidator.FindErrors(listComponent, options),
         _ => []
     };
 }

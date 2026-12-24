@@ -16,7 +16,7 @@ internal sealed class AngularSignalsListImportsHtmlHelperExtensionsFixture : Cod
 
         var statements = ImportStatements(builder.Build());
 
-        statements.ShouldBe(@"import { NameCellComponent } from 'src/app/it\'s\\cells';" + "\r\n");
+        statements.ShouldContain(@"import { NameCellComponent } from 'src/app/it\'s\\cells';");
     }
 
     [Test]
@@ -27,7 +27,7 @@ internal sealed class AngularSignalsListImportsHtmlHelperExtensionsFixture : Cod
         builder.Column(x => x.Date).WithCustomComponent("date-cell").WithImport("DateCellComponent", "src/app/shared/cells");
         var model = builder.Build();
 
-        ImportStatements(model).ShouldBe("import { NameCellComponent, DateCellComponent } from 'src/app/shared/cells';\r\n");
+        ImportStatements(model).ShouldContain("import { NameCellComponent, DateCellComponent } from 'src/app/shared/cells';\r\n");
         model.AngularImportsList().ShouldBe("EntryTableComponent, NameCellComponent, DateCellComponent");
     }
 
@@ -39,7 +39,7 @@ internal sealed class AngularSignalsListImportsHtmlHelperExtensionsFixture : Cod
         builder.Column(x => x.Date).WithCustomComponent("date-cell").WithImport("DateCellComponent", "src/app/shared/date-cell.component");
         var model = builder.Build();
 
-        ImportStatements(model).ShouldBe(
+        ImportStatements(model).ShouldContain(
             "import { NameCellComponent } from 'src/app/shared/name-cell.component';\r\n" +
             "import { DateCellComponent } from 'src/app/shared/date-cell.component';\r\n");
         model.AngularImportsList().ShouldBe("EntryTableComponent, NameCellComponent, DateCellComponent");
@@ -53,11 +53,25 @@ internal sealed class AngularSignalsListImportsHtmlHelperExtensionsFixture : Cod
         builder.Column(x => x.Date).WithCustomComponent("status-cell").WithImport("StatusCellComponent", "src/app/shared/status-cell.component");
         var model = builder.Build();
 
-        ImportStatements(model).ShouldBe("import { StatusCellComponent } from 'src/app/shared/status-cell.component';\r\n");
+        var statements = ImportStatements(model);
+
+        statements.ShouldContain("import { StatusCellComponent } from 'src/app/shared/status-cell.component';\r\n");
+        statements.Split("StatusCellComponent").Length.ShouldBe(2);
         model.AngularImportsList().ShouldBe("EntryTableComponent, StatusCellComponent");
     }
 
-    private string ImportStatements(ListComponentModel model) => _htmlHelper.CustomCellComponentImportStatements(model).ToString()!;
+    [Test]
+    public void SymbolTheTemplateImportsFromTheSamePathIsImportedOnce()
+    {
+        var builder = CreateBuilder();
+        builder.Column(x => x.Name).WithCustomComponent("entry-table").WithImport("EntryTableComponent", "@enigmatry/entry-components/table");
+        var model = builder.Build();
+
+        ImportStatements(model).Split("EntryTableComponent").Length.ShouldBe(2);
+        model.AngularImportsList().ShouldBe("EntryTableComponent");
+    }
+
+    private string ImportStatements(ListComponentModel model) => _htmlHelper.ImportStatements(model, _options.ApiClientTsImportPath).ToString()!;
 
     private static ListComponentBuilder<ListMock.Item> CreateBuilder()
     {

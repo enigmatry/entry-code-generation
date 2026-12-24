@@ -10,7 +10,7 @@ namespace Enigmatry.Entry.CodeGeneration.Angular;
 /// </summary>
 public static class SignalsListComponentValidator
 {
-    public static IReadOnlyList<string> FindErrors(ListComponentModel model) =>
+    public static IReadOnlyList<string> FindErrors(ListComponentModel model, CodeGeneratorOptions options) =>
         model.Columns
             .Where(column => column.HasCustomCellComponent && column.CustomCellComponentImport == null)
             .Select(column =>
@@ -20,6 +20,6 @@ public static class SignalsListComponentValidator
             .Concat(model.Columns
                 .Where(column => column.HasCustomCellComponent && column.CustomCellComponentImport != null)
                 .SelectMany(column => column.CustomCellComponentImport!.InvalidImportErrors($"Column '{column.Property}' on component '{model.ComponentInfo.Name}'")))
-            .Concat(model.CustomCellComponentImports().SymbolConflictErrors(model.ComponentInfo.Name))
+            .Concat(model.TemplateImports(options.ApiClientTsImportPath).SymbolConflictErrors(model.ComponentInfo.Name))
             .ToList();
 }
