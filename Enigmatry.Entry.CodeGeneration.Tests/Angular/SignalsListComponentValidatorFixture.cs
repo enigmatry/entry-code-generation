@@ -37,6 +37,20 @@ internal sealed class SignalsListComponentValidatorFixture
         SignalsListComponentValidator.FindErrors(builder.Build()).ShouldBeEmpty();
     }
 
+    [TestCase("default", "src/app/shared/custom-cell.component", "not a valid TypeScript identifier")]
+    [TestCase("Custom Cell", "src/app/shared/custom-cell.component", "not a valid TypeScript identifier")]
+    [TestCase("CustomCellComponent", " ", "empty path")]
+    public void InvalidImportIsReported(string symbol, string path, string expectedError)
+    {
+        var builder = CreateBuilder();
+        builder.Column(x => x.Name).WithCustomComponent("custom-cell").WithImport(symbol, path);
+
+        var error = SignalsListComponentValidator.FindErrors(builder.Build()).ShouldHaveSingleItem();
+
+        error.ShouldContain("Column 'name' on component 'MockList'");
+        error.ShouldContain(expectedError);
+    }
+
     [Test]
     public void SymbolImportedFromTwoPathsIsReported()
     {

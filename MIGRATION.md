@@ -313,6 +313,7 @@ These are validated at generation time where possible. Before writing any file, 
 | `AutocompleteFormControl` inside an array item | Generation error (per-row filter state cannot be generated) |
 | Custom/rich-text control without `.WithImport(...)` | Generation error |
 | List column with `.WithCustomComponent(...)` but without `.WithImport(...)` | Generation error |
+| `.WithImport(...)` symbol that is not a TypeScript identifier or is a reserved word (`default`, `class`, ...), or an empty import path | Generation error |
 | One symbol imported from two different paths within a component (`.WithImport("CellComponent", "a")` and `.WithImport("CellComponent", "b")`) | Generation error |
 | A root select property named like an array-item select (`addressesCountry` next to `addresses[].country`) | Generation error (the generated members would collide) |
 | `fieldsHideExpressions` / `fieldsLabelExpressions` / `fieldsDisableExpressions` for array-item children | Supported with `'arrayProperty.childProperty'` keys; the expression receives the **row item** as its argument |
@@ -352,6 +353,7 @@ These are validated at generation time where possible. Before writing any file, 
 | Generation fails: *"Nested arrays are not supported"* / *"Autocomplete controls are not supported inside array items"* | Restructure the form — see [limitations](#known-limitations-of-the-signals-templates). |
 | Generation fails: *"generate colliding member names"* | A root select is named like an array-item select (`addressesCountry` vs `addresses[].country`) — rename one of the properties. |
 | Generation fails: *"is imported from more than one path"* | Two controls or columns of the named component import the same symbol from different paths — point them at the same module. |
+| Generation fails: *"is not a valid TypeScript identifier or is a reserved word"* / *"from an empty path"* | Pass the component's exported name and its module path to the named control's or column's `.WithImport(...)`. |
 | Generation warns: *"no Angular validator is generated"* | The rule's template options carry no `"<ruleName>: <value>"` entry — attach the validator at runtime via `.WithValidators(...)` + `provideEntryAsyncValidators(...)`, or add the template option. |
 | Generation warns: *"is no longer generated because every component of feature ... uses the signals output"* | The feature's `*-generated.module.ts` is left over from the Formly output. Delete it and import the generated standalone components directly. |
 | Generation warns: *"still generates ... through the deprecated Formly templates"* | The named components still use the Formly output, which codegen 23 removes. Migrate them when you can. |

@@ -36,6 +36,16 @@ internal sealed class AngularComponentsValidatorFixture
         Should.NotThrow(() => _validator.Validate(options, components));
     }
 
+    [Test]
+    public void InvalidImportOfAComponentOnFormlyTemplatesIsNotReported()
+    {
+        var builder = new ListComponentBuilder<ListMock.Item>().WithSignals(false);
+        builder.Component().HasName("UserList").BelongsToFeature("Test");
+        builder.Column(x => x.Name).WithCustomComponent("custom-cell").WithImport("default", "");
+
+        Should.NotThrow(() => _validator.Validate(CreateOptions(withSignals: true), [builder.Build()]));
+    }
+
     private static CodeGeneratorOptions CreateOptions(bool withSignals) =>
         new("output", Assembly.GetExecutingAssembly(), false) { WithSignals = withSignals };
 

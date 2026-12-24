@@ -54,6 +54,21 @@ internal sealed class SignalsFormComponentValidatorFixture
     }
 
     [Test]
+    public void InvalidImportIsReported()
+    {
+        var builder = new FormComponentBuilder<FormMock>();
+        builder.Component().HasName("MockEdit").BelongsToFeature("Test");
+        builder.RichTextInputFormControl(x => x.Description).WithImport("class", "");
+
+        var errors = SignalsFormComponentValidator.FindErrors(builder.Build());
+
+        errors.Count.ShouldBe(2);
+        errors.ShouldAllBe(error => error.Contains("Control 'description' on component 'MockEdit' imports 'class'"));
+        errors.ShouldContain(error => error.Contains("not a valid TypeScript identifier"));
+        errors.ShouldContain(error => error.Contains("empty path"));
+    }
+
+    [Test]
     public void SymbolImportedFromTwoPathsIsReported()
     {
         var builder = new FormComponentBuilder<FormMock>();

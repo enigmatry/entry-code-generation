@@ -17,6 +17,9 @@ public static class SignalsListComponentValidator
                 $"Column '{column.Property}' on component '{model.ComponentInfo.Name}' renders the custom cell component " +
                 $"'{column.CustomCellComponent}', but no import is configured. Add .WithImport(\"<ComponentSymbol>\", \"<module-path>\") " +
                 $"to the column so the generated standalone component can import it.")
+            .Concat(model.Columns
+                .Where(column => column.HasCustomCellComponent && column.CustomCellComponentImport != null)
+                .SelectMany(column => column.CustomCellComponentImport!.InvalidImportErrors($"Column '{column.Property}' on component '{model.ComponentInfo.Name}'")))
             .Concat(model.CustomCellComponentImports().SymbolConflictErrors(model.ComponentInfo.Name))
             .ToList();
 }
