@@ -7,13 +7,13 @@ using JetBrains.Annotations;
 namespace Enigmatry.Entry.CodeGeneration.Angular;
 
 [UsedImplicitly]
-public class AngularComponentsValidator : IComponentsValidator
+public class AngularComponentsValidator(CodeGeneratorOptions renderingOptions) : IComponentsValidator
 {
     public void Validate(CodeGeneratorOptions options, IEnumerable<IComponentModel> components)
     {
         var errors = components
             .Where(component => component.UsesSignals(options))
-            .SelectMany(component => FindErrors(component, options))
+            .SelectMany(component => FindErrors(component, renderingOptions))
             .ToList();
 
         if (errors.Count > 0)
