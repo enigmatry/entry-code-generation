@@ -8,8 +8,8 @@ internal static class ComponentImportValidationExtensions
     {
         if (!TypeScriptIdentifier.IsValidImportBinding(componentImport.Symbol))
         {
-            yield return $"{importOwner} imports '{componentImport.Symbol}', which is not a valid TypeScript identifier or is a reserved word. " +
-                "Pass the exported name of the component to .WithImport(...).";
+            yield return $"{importOwner} imports '{componentImport.Symbol}', which is not supported: the symbol must be an ASCII identifier " +
+                "(letters, digits, '_' and '$', not starting with a digit) and not a reserved word. Pass the exported name of the component to .WithImport(...).";
         }
 
         if (String.IsNullOrWhiteSpace(componentImport.Path))

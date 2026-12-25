@@ -44,6 +44,21 @@ internal sealed class AngularComponentGeneratorFixture : CodeGenerationFixtureBa
     }
 
     [Test]
+    public async Task NonAsciiImportSymbolIsRejectedBeforeRendering()
+    {
+        var builder = new ListComponentBuilder<ListMock.Item>().WithSignals(true);
+        builder.Component().HasName("MockList").BelongsToFeature("Test");
+        builder.Column(x => x.Name).WithCustomComponent("etat-cell").WithImport("ÉtatCellComponent", "src/app/shared/cells");
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
+            GetService<IComponentGenerator>().GenerateAsync(_options, "output", builder.Build()));
+
+        exception.Message.ShouldContain("'ÉtatCellComponent'");
+        exception.Message.ShouldContain("must be an ASCII identifier");
+        GeneratedFiles().ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task WarningsOfASignalsFormAreLogged()
     {
         var logger = new RecordingLogger<AngularComponentGenerator>();

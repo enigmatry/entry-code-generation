@@ -9,10 +9,9 @@ internal sealed class TypeScriptIdentifierFixture
 {
     [TestCase("UserStatusCellComponent")]
     [TestCase("_cell$")]
-    [TestCase("ÉtatCellComponent")]
-    [TestCase("café_Cell")]
+    [TestCase("Cell2")]
     [TestCase("undefined")]
-    public void IdentifierIsAccepted(string name) => TypeScriptIdentifier.IsValidImportBinding(name).ShouldBeTrue();
+    public void AsciiIdentifierIsAccepted(string name) => TypeScriptIdentifier.IsValidImportBinding(name).ShouldBeTrue();
 
     [TestCase(null)]
     [TestCase("")]
@@ -22,6 +21,12 @@ internal sealed class TypeScriptIdentifierFixture
     [TestCase("Cell'")]
     [TestCase("Cell\n")]
     public void NameThatIsNotAnIdentifierIsRejected(string? name) => TypeScriptIdentifier.IsValidImportBinding(name).ShouldBeFalse();
+
+    [TestCase("ÉtatCellComponent")]
+    [TestCase("℘Cell")]
+    [TestCase("A·B")]
+    [TestCase("𝒜Cell")]
+    public void NonAsciiIdentifierIsRejected(string name) => TypeScriptIdentifier.IsValidImportBinding(name).ShouldBeFalse();
 
     [TestCase("default")]
     [TestCase("class")]

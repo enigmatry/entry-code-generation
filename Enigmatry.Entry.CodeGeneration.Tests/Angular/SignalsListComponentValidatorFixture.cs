@@ -40,8 +40,9 @@ internal sealed class SignalsListComponentValidatorFixture
         SignalsListComponentValidator.FindErrors(builder.Build(), Options).ShouldBeEmpty();
     }
 
-    [TestCase("default", "src/app/shared/custom-cell.component", "not a valid TypeScript identifier")]
-    [TestCase("Custom Cell", "src/app/shared/custom-cell.component", "not a valid TypeScript identifier")]
+    [TestCase("default", "src/app/shared/custom-cell.component", "must be an ASCII identifier")]
+    [TestCase("Custom Cell", "src/app/shared/custom-cell.component", "must be an ASCII identifier")]
+    [TestCase("ÉtatCellComponent", "src/app/shared/custom-cell.component", "must be an ASCII identifier")]
     [TestCase("CustomCellComponent", " ", "empty path")]
     public void InvalidImportIsReported(string symbol, string path, string expectedError)
     {

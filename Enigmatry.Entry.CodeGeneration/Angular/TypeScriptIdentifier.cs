@@ -4,8 +4,7 @@ namespace Enigmatry.Entry.CodeGeneration.Angular;
 
 internal static class TypeScriptIdentifier
 {
-    private static readonly Regex IdentifierPattern = new(
-        @"^[\p{L}\p{Nl}_$][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}$\u200C\u200D]*\z", RegexOptions.CultureInvariant);
+    private static readonly Regex AsciiIdentifierPattern = new(@"^[A-Za-z_$][A-Za-z0-9_$]*\z", RegexOptions.CultureInvariant);
 
     private static readonly HashSet<string> ReservedWords = new(StringComparer.Ordinal)
     {
@@ -17,5 +16,5 @@ internal static class TypeScriptIdentifier
     };
 
     internal static bool IsValidImportBinding(string? name) =>
-        name != null && IdentifierPattern.IsMatch(name) && !ReservedWords.Contains(name);
+        name != null && AsciiIdentifierPattern.IsMatch(name) && !ReservedWords.Contains(name);
 }

@@ -8,7 +8,7 @@
 @Html.ImportStatements(Model, Options.ApiClientTsImportPath)
 @@Component({
   selector: '@Model.AngularComponentSelector(Options.GeneratedComponentPrefix)',
-  imports: [@Model.AngularImportsList()],
+  imports: [@Html.Raw(Model.AngularImportsList())],
   templateUrl: './@(Model.AngularComponentFileName()).html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

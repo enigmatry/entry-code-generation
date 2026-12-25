@@ -67,7 +67,7 @@ internal sealed class SignalsFormComponentValidatorFixture
 
         errors.Count.ShouldBe(2);
         errors.ShouldAllBe(error => error.Contains("Control 'description' on component 'MockEdit' imports 'class'"));
-        errors.ShouldContain(error => error.Contains("not a valid TypeScript identifier"));
+        errors.ShouldContain(error => error.Contains("must be an ASCII identifier"));
         errors.ShouldContain(error => error.Contains("empty path"));
     }
 
