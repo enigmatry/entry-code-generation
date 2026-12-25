@@ -13,32 +13,33 @@ public class AngularComponentGenerator : IComponentGenerator
 {
     private readonly ITemplateRenderer _templateRenderer;
     private readonly AngularSettings _angularSettings;
+    private readonly IComponentsValidator _componentsValidator;
     private readonly ILogger<AngularComponentGenerator> _logger;
 
     public AngularComponentGenerator(
         ITemplateRenderer templateRenderer,
         AngularSettings angularSettings,
+        IComponentsValidator componentsValidator,
         ILogger<AngularComponentGenerator> logger)
     {
         _templateRenderer = templateRenderer;
         _angularSettings = angularSettings;
+        _componentsValidator = componentsValidator;
         _logger = logger;
     }
 
     public async Task GenerateAsync(CodeGeneratorOptions options, string outputDir, IComponentModel component)
     {
-        var componentDirectory = Path.Combine(outputDir, component.AngularComponentDirectory());
+        _componentsValidator.Validate(options, [component]);
 
-        var useSignals = component.WithSignals ?? options.WithSignals;
-        if (useSignals && component is FormComponentModel formComponent)
+        foreach (var warning in _componentsValidator.FindWarnings(options, component))
         {
-            foreach (var warning in SignalsFormComponentValidator.Validate(formComponent))
-            {
-                _logger.LogWarning("{ValidationWarning}", warning);
-            }
+            _logger.LogWarning("{ValidationWarning}", warning);
         }
 
-        foreach (var templateInfo in _angularSettings.GetComponentTemplates(useSignals))
+        var componentDirectory = Path.Combine(outputDir, component.AngularComponentDirectory());
+
+        foreach (var templateInfo in _angularSettings.GetComponentTemplates(component.UsesSignals(options)))
         {
             var templatePath = templateInfo.TemplatePath.FormatWith(GetTemplateNameFor(component));
 

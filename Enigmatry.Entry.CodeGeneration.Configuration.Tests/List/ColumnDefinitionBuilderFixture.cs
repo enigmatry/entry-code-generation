@@ -1,4 +1,5 @@
 ﻿using Enigmatry.Entry.CodeGeneration.Configuration.Formatters;
+using Enigmatry.Entry.CodeGeneration.Configuration.List;
 using Enigmatry.Entry.CodeGeneration.Configuration.List.Model;
 using NUnit.Framework;
 using Shouldly;
@@ -118,6 +119,21 @@ public class ColumnDefinitionBuilderFixture
             action.ShouldThrow<ArgumentOutOfRangeException>();
         }
     }
+
+    [Test]
+    public void InvalidImportIsKeptForGenerationTimeValidation()
+    {
+        var builder = new ListComponentBuilder<TestModel>();
+        builder.Component().HasName("TestList").BelongsToFeature("Test");
+        builder.Column(x => x.String).WithCustomComponent("custom-cell").WithImport("default", "");
+
+        var column = builder.Build().Columns.Single(definition => definition.HasCustomCellComponent);
+
+        column.CustomCellComponentImport.ShouldNotBeNull();
+        column.CustomCellComponentImport.Symbol.ShouldBe("default");
+        column.CustomCellComponentImport.Path.ShouldBeEmpty();
+    }
+
     private static ColumnDefinitionBuilder CreatePropertyBuilder(string propertyName)
     {
         return typeof(TestModel)

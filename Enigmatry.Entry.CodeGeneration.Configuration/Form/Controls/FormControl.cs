@@ -36,7 +36,7 @@ public abstract class FormControl
     public bool Ignore { get; set; }
     public ValueUpdateTrigger? ValueUpdateTrigger { get; set; }
     public IEnumerable<KeyValuePair<string, string>> Metadata { get; set; } = new List<KeyValuePair<string, string>>();
-    public FormControlImport? Import { get; set; }
+    public ComponentImport? Import { get; set; }
 
     public virtual void ApplyValidationConfiguration(IEnumerable<IFormlyValidationRule> validationRules)
     {

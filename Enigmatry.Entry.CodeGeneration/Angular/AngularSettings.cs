@@ -17,13 +17,8 @@ public class AngularSettings
         return new List<TemplateInfo> { new($"{path}.{{{0}}}.Component.cshtml", "{0}-generated.component.ts"), new($"{path}.{{{0}}}.View.cshtml", "{0}-generated.component.html") };
     }
 
-    public IReadOnlyList<TemplateInfo> GetModuleTemplates(bool withSignals)
+    public IReadOnlyList<TemplateInfo> GetModuleTemplates()
     {
-        if (withSignals)
-        {
-            return new List<TemplateInfo>();
-        }
-
         var path = DetermineAngularPath(false);
         return new List<TemplateInfo> { new($"{path}.Module.cshtml", "{0}-generated.module.ts") };
     }

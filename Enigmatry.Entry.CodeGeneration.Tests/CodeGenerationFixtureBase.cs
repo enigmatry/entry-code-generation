@@ -22,7 +22,7 @@ public abstract class CodeGenerationFixtureBase
     protected CodeGenerator _codeGenerator = null!;
     protected string _validatorsPath = "src/app/shared/custom-path";
     protected bool _enableI18N = false;
-    protected bool _withSignals = false;
+    protected bool _withSignals = true;
 
     [SetUp]
     public void Setup()
@@ -44,6 +44,7 @@ public abstract class CodeGenerationFixtureBase
                 services.AddSingleton(_options);
                 services.AddScoped<IComponentGenerator, AngularComponentGenerator>();
                 services.AddScoped<IModuleGenerator, AngularModuleGenerator>();
+                services.AddScoped<IComponentsValidator, AngularComponentsValidator>();
                 services.AddScoped<ITemplateRenderer, TemplateRenderer>();
                 services.AddSingleton<ITemplateWriter, InMemoryTemplateWriter>();
                 services.AddSingleton<ITemplateWriterAppender, DisclaimerTemplateAppender>();

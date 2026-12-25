@@ -11,12 +11,13 @@ description: Angular component and service authoring guidelines — signals API,
 - Never use `@Input()` / `@Output()` decorators in new code — use signal-based equivalents.
 - `effect()` runs inside the constructor; do not call it in lifecycle hooks.
 - `toSignal()` converts an Observable to a signal; use it with `{ initialValue: [] }` when the Observable is optional or may emit nothing.
+- `input()`, `model()` and `output()` members are public `readonly`: a parent binds them, and Angular's default `strictInputAccessModifiers` rejects bindings to protected inputs. Members used only by the component's own template are `protected`.
 
 ```ts
 // ✅ correct
-protected readonly model = model<IMyModel>({} as IMyModel);
-protected readonly isReadonly = input<boolean>(false);
-protected readonly save = output<IMyModel>();
+readonly model = model<IMyModel>({} as IMyModel);
+readonly isReadonly = input<boolean>(false);
+readonly save = output<IMyModel>();
 private readonly items = toSignal(this.itemsCallback(), { initialValue: [] });
 
 constructor() {
@@ -85,4 +86,4 @@ protected onSubmit(): void { ... }
 - Do not use constructor injection — use `inject()`.
 - Do not make lifecycle hooks `async`.
 - Do not use regular method syntax for non-lifecycle methods — use readonly arrow properties.
-- Do not use `ChangeDetectionStrategy.Default` — always use `OnPush`.
+- Do not use `ChangeDetectionStrategy.Eager` (or its deprecated alias `Default`) — always use `OnPush`.

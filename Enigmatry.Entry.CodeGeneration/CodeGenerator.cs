@@ -7,16 +7,19 @@ namespace Enigmatry.Entry.CodeGeneration;
 public class CodeGenerator
 {
     private readonly IModuleGenerator _moduleGenerator;
+    private readonly IComponentsValidator _componentsValidator;
     private readonly CodeGeneratorOptions _options;
     private readonly ILogger<CodeGenerator> _logger;
     private IList<IComponentModel> _components = [];
 
     public CodeGenerator(
         IModuleGenerator moduleGenerator,
+        IComponentsValidator componentsValidator,
         CodeGeneratorOptions options,
         ILogger<CodeGenerator> logger)
     {
         _moduleGenerator = moduleGenerator;
+        _componentsValidator = componentsValidator;
         _options = options;
         _logger = logger;
     }
@@ -70,6 +73,8 @@ public class CodeGenerator
         }
 
         LogComponentsCount();
+
+        _componentsValidator.Validate(_options, _components);
 
         foreach (var feature in _components.GroupByFeature())
         {

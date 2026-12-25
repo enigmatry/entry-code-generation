@@ -19,7 +19,7 @@ public static class AngularSignalsSelectHtmlHelperExtensions
 
         if (select.Options.HasDynamicValues)
         {
-            lines.Add($"    protected readonly {MemberName("Callback")} = input<Observable<unknown[]> | null>(null);");
+            lines.Add($"    readonly {MemberName("Callback")} = input<Observable<unknown[]> | null>(null);");
             lines.Add($"    private readonly {MemberName("RawOptions")} = toSignal(toObservable(this.{MemberName("Callback")}).pipe(switchMap(callback => callback ?? of([]))), {{ initialValue: [] }});");
         }
         else
@@ -38,7 +38,7 @@ public static class AngularSignalsSelectHtmlHelperExtensions
 
         if (select.Options.HasCustomValueAndDisplayKeys)
         {
-            lines.Add($"    protected readonly {MemberName("OptionsConfiguration")} = input<SelectConfiguration>({{ valueProperty: '{select.Options.OptionValueKey.EscapeTsSingleQuoted()}', labelProperty: '{select.Options.OptionDisplayKey.EscapeTsSingleQuoted()}', sortProperty: '{select.Options.OptionSortKey.EscapeTsSingleQuoted()}'{groupProperty} }});");
+            lines.Add($"    readonly {MemberName("OptionsConfiguration")} = input<SelectConfiguration>({{ valueProperty: '{select.Options.OptionValueKey.EscapeTsSingleQuoted()}', labelProperty: '{select.Options.OptionDisplayKey.EscapeTsSingleQuoted()}', sortProperty: '{select.Options.OptionSortKey.EscapeTsSingleQuoted()}'{groupProperty} }});");
         }
         else
         {
@@ -52,7 +52,7 @@ public static class AngularSignalsSelectHtmlHelperExtensions
                 : groupKey.HasContent()
                     ? $"{{ groupProperty: '{groupKey!.EscapeTsSingleQuoted()}' }}"
                     : "{}";
-            lines.Add($"    protected readonly {MemberName("OptionsConfiguration")} = input<SelectConfiguration>({defaultConfiguration});");
+            lines.Add($"    readonly {MemberName("OptionsConfiguration")} = input<SelectConfiguration>({defaultConfiguration});");
         }
 
         var sortGroupArgument = groupKey.HasContent() ? ", configuration.groupProperty" : "";

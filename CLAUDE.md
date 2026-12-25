@@ -33,7 +33,7 @@ This is a **dotnet global tool** (`entry-codegen`) that generates Angular UI com
 2. **`ConfigurationScanner`** — reflects over the target assembly, discovers all `IComponentConfiguration<>` implementations, and calls `Configure(builder)` on each.
 3. **Builders** — `ListComponentBuilder<T>` / `FormComponentBuilder<T>` collect configuration and `.Build()` into `ListComponentModel` / `FormComponentModel`.
 4. **`CodeGenerator`** — orchestrates scanning → building → rendering.
-5. **Razor templates** (`Templates/Angular/Material/`) — render component models into Angular TypeScript/HTML via `Enigmatry.Entry.TemplatingEngine.Razor`. The `Signals/` subfolder contains the active templates; the non-signals templates at the root of that folder are **deprecated** and must not be modified.
+5. **Razor templates** (`Templates/Angular/Material/`) — render component models into Angular TypeScript/HTML via `Enigmatry.Entry.TemplatingEngine.Razor`. The `Signals/` subfolder contains the active templates; the non-signals templates at the root of that folder are **deprecated and frozen**: no new features or refactoring. Change them only when their output would otherwise stop compiling or change behaviour on the Angular major this codegen version targets, as with the explicit `ChangeDetectionStrategy.Eager` in `Angular.Form.Component.cshtml` for Angular 22.
 6. **`ITemplateWriter`** — writes to disk (`InMemoryTemplateWriter` is used in tests).
 
 **Projects:**

@@ -12,7 +12,6 @@ public class AngularSignalsCodeGeneratorFixture : AngularCodeGeneratorFixtureBas
     public new void Setup()
     {
         _enableI18N = true;
-        _withSignals = true;
         base.Setup();
     }
 

@@ -8,8 +8,8 @@ namespace Enigmatry.Entry.CodeGeneration.Templates.HtmlHelperExtensions.Angular;
 
 public static class EnigmatryGridHtmlHelperExtensions
 {
-    public static IHtmlContent CustomCellTemplateRefId(this IHtmlHelper html, ColumnDefinition column)
-        => html.Raw(CustomCellTemplateRefId(column));
+    public static IHtmlContent CustomCellTemplateRefId(this IHtmlHelper html, ColumnDefinition column, bool withSignals = false)
+        => html.Raw(CustomCellTemplateRefId(column, withSignals));
 
     public static IHtmlContent AllCustomCellTemplateViewChildRefs(this IHtmlHelper html, IEnumerable<ColumnDefinition> columns, bool withSignals)
     {
@@ -20,9 +20,9 @@ public static class EnigmatryGridHtmlHelperExtensions
         return html.Raw(htmlContent);
     }
 
-    public static IHtmlContent CreateColumnDefinitions(this IHtmlHelper html, IEnumerable<ColumnDefinition> columns, bool enableI18N)
+    public static IHtmlContent CreateColumnDefinitions(this IHtmlHelper html, IEnumerable<ColumnDefinition> columns, bool enableI18N, bool withSignals = false)
     {
-        var columnDefinitions = columns.Select(definition => CreateColumnDef(definition, enableI18N)).ToList();
+        var columnDefinitions = columns.Select(definition => CreateColumnDef(definition, enableI18N, withSignals)).ToList();
         var htmlContent = columnDefinitions.Any() ? $"[\r\n{String.Join(",\r\n", columnDefinitions)}\r\n\t]" : "[]";
 
         return html.Raw(htmlContent);
@@ -48,12 +48,12 @@ public static class EnigmatryGridHtmlHelperExtensions
 
     #region [private]
 
-    private static string CreateColumnDef(ColumnDefinition column, bool enableI18N)
+    private static string CreateColumnDef(ColumnDefinition column, bool enableI18N, bool withSignals)
     {
         var columnType = column.Formatter.JsFormatterName;
         var columnTypeParams = column.Formatter.ToJsObject();
         var propertyName = column.Property.Camelize();
-        var cellTemplate = $"this.{CustomCellTemplateRefId(column)}";
+        var cellTemplate = withSignals ? $"this.{CustomCellTemplateRefId(column, withSignals)}()" : $"this.{CustomCellTemplateRefId(column, withSignals)}";
 
         var header = enableI18N ? AngularLocalization.Localize(column.TranslationId, column.HeaderName) : column.HeaderName;
         var sortProperties = new KeyValuePair<string, string>[] { new("id", column.SortId ?? string.Empty) };
@@ -74,16 +74,16 @@ public static class EnigmatryGridHtmlHelperExtensions
 
     private static string CustomCellTemplateViewChildRef(ColumnDefinition column, bool withSignals)
     {
-        var templateRefId = CustomCellTemplateRefId(column);
+        var templateRefId = CustomCellTemplateRefId(column, withSignals);
         return withSignals ?
-            $"\tprotected readonly {templateRefId} = viewChild<TemplateRef<unknown>>('{templateRefId}');" :
+            $"\tprivate readonly {templateRefId} = viewChild<TemplateRef<unknown>>('{templateRefId}');" :
             $"@ViewChild('{templateRefId}', {{ static: true }}) {templateRefId}: TemplateRef<unknown>;";
     }
 
-    private static string CustomCellTemplateRefId(ColumnDefinition column)
+    private static string CustomCellTemplateRefId(ColumnDefinition column, bool withSignals)
     {
         var templateRefId = column.Property.Replace(".", "_").Camelize();
-        return $"{templateRefId}Template";
+        return withSignals ? $"{templateRefId}CellTemplate" : $"{templateRefId}Template";
     }
 
     private static string JsObject(params string?[] properties) => $"\t\t{{ {string.Join(", ", properties.Where(property => property.HasContent()))} }}";

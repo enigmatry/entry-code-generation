@@ -13,6 +13,7 @@ public class ColumnDefinition
     public string? SortId { get; set; }
     public string TranslationId { get; set; } = String.Empty;
     public string? CustomCellComponent { get; set; }
+    public ComponentImport? CustomCellComponentImport { get; set; }
     public string? CustomCellCssClass { get; set; }
     public IDictionary<string, string> CustomProperties { get; set; } = new Dictionary<string, string>();
     public bool HasCustomCellComponent => CustomCellComponent.HasContent();

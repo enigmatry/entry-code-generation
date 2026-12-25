@@ -34,6 +34,7 @@ public class ColumnDefinitionBuilder
     private bool _isSortable;
     private IPropertyFormatter _formatter;
     private string? _customCellComponent;
+    private ComponentImport? _customCellComponentImport;
     private string? _customCellCssClass;
     private IDictionary<string, string> _customProperties = new Dictionary<string, string>();
     private string? _sortId;
@@ -71,6 +72,7 @@ public class ColumnDefinitionBuilder
             IsVisible = _isVisible,
             Formatter = _formatter,
             CustomCellComponent = _customCellComponent,
+            CustomCellComponentImport = _customCellComponentImport,
             CustomCellCssClass = _customCellCssClass,
             CustomProperties = _customProperties,
             SortId = _sortId
@@ -156,6 +158,20 @@ public class ColumnDefinitionBuilder
     public ColumnDefinitionBuilder WithCustomComponent(string componentName)
     {
         _customCellComponent = componentName;
+        return this;
+    }
+
+    /// <summary>
+    /// Registers the Angular import (symbol and module path) that provides the custom cell component.
+    /// The generated standalone signals list adds it to its imports array. Ignored by the
+    /// deprecated non-signals templates, where the feature module provides the component.
+    /// </summary>
+    /// <param name="symbol">The exported symbol, e.g. "UserStatusCellComponent".</param>
+    /// <param name="importPath">The module path, e.g. "src/app/shared/user-status-cell.component".</param>
+    /// <returns>The <see cref="ColumnDefinitionBuilder"/> instance for method chaining.</returns>
+    public ColumnDefinitionBuilder WithImport(string symbol, string importPath)
+    {
+        _customCellComponentImport = new ComponentImport(symbol, importPath);
         return this;
     }
 

@@ -21,5 +21,5 @@ public class CodeGeneratorOptions
     public string ValidatorsPath { get; set; } = "src/app/shared/validators/custom-validators";
     public bool EnableI18N { get; set; }
     public bool WithStandaloneComponents { get; set; }
-    public bool WithSignals { get; set; }
+    public bool WithSignals { get; set; } = true;
 }
